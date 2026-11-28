@@ -1,0 +1,388 @@
+FFFFFFFFFFFFF...FFFFFFF                                                  [100%]
+================================== FAILURES ===================================
+____________________ test_sch_u_01_valid_visit_time[00:00] ____________________
+
+value = '00:00'
+
+    @pytest.mark.parametrize("value", ["00:00", "10:00", "23:59", None])
+    def test_sch_u_01_valid_visit_time(value: str | None) -> None:
+>       from backend.app.modules.schedule.schemas import validate_visit_time
+E       ModuleNotFoundError: No module named 'backend.app.modules'
+
+tests\unit\schedule\test_validators.py:18: ModuleNotFoundError
+____________________ test_sch_u_01_valid_visit_time[10:00] ____________________
+
+value = '10:00'
+
+    @pytest.mark.parametrize("value", ["00:00", "10:00", "23:59", None])
+    def test_sch_u_01_valid_visit_time(value: str | None) -> None:
+>       from backend.app.modules.schedule.schemas import validate_visit_time
+E       ModuleNotFoundError: No module named 'backend.app.modules'
+
+tests\unit\schedule\test_validators.py:18: ModuleNotFoundError
+____________________ test_sch_u_01_valid_visit_time[23:59] ____________________
+
+value = '23:59'
+
+    @pytest.mark.parametrize("value", ["00:00", "10:00", "23:59", None])
+    def test_sch_u_01_valid_visit_time(value: str | None) -> None:
+>       from backend.app.modules.schedule.schemas import validate_visit_time
+E       ModuleNotFoundError: No module named 'backend.app.modules'
+
+tests\unit\schedule\test_validators.py:18: ModuleNotFoundError
+____________________ test_sch_u_01_valid_visit_time[None] _____________________
+
+value = None
+
+    @pytest.mark.parametrize("value", ["00:00", "10:00", "23:59", None])
+    def test_sch_u_01_valid_visit_time(value: str | None) -> None:
+>       from backend.app.modules.schedule.schemas import validate_visit_time
+E       ModuleNotFoundError: No module named 'backend.app.modules'
+
+tests\unit\schedule\test_validators.py:18: ModuleNotFoundError
+___________________ test_sch_u_01_invalid_visit_time[24:00] ___________________
+
+value = '24:00'
+
+    @pytest.mark.parametrize("value", ["24:00", "12:60", "9:00", "10-00"])
+    def test_sch_u_01_invalid_visit_time(value: str) -> None:
+>       from backend.app.modules.schedule.schemas import validate_visit_time
+E       ModuleNotFoundError: No module named 'backend.app.modules'
+
+tests\unit\schedule\test_validators.py:25: ModuleNotFoundError
+___________________ test_sch_u_01_invalid_visit_time[12:60] ___________________
+
+value = '12:60'
+
+    @pytest.mark.parametrize("value", ["24:00", "12:60", "9:00", "10-00"])
+    def test_sch_u_01_invalid_visit_time(value: str) -> None:
+>       from backend.app.modules.schedule.schemas import validate_visit_time
+E       ModuleNotFoundError: No module named 'backend.app.modules'
+
+tests\unit\schedule\test_validators.py:25: ModuleNotFoundError
+___________________ test_sch_u_01_invalid_visit_time[9:00] ____________________
+
+value = '9:00'
+
+    @pytest.mark.parametrize("value", ["24:00", "12:60", "9:00", "10-00"])
+    def test_sch_u_01_invalid_visit_time(value: str) -> None:
+>       from backend.app.modules.schedule.schemas import validate_visit_time
+E       ModuleNotFoundError: No module named 'backend.app.modules'
+
+tests\unit\schedule\test_validators.py:25: ModuleNotFoundError
+___________________ test_sch_u_01_invalid_visit_time[10-00] ___________________
+
+value = '10-00'
+
+    @pytest.mark.parametrize("value", ["24:00", "12:60", "9:00", "10-00"])
+    def test_sch_u_01_invalid_visit_time(value: str) -> None:
+>       from backend.app.modules.schedule.schemas import validate_visit_time
+E       ModuleNotFoundError: No module named 'backend.app.modules'
+
+tests\unit\schedule\test_validators.py:25: ModuleNotFoundError
+__________________ test_sch_u_02_valid_day_date[2026-05-15] ___________________
+
+value = '2026-05-15'
+
+    @pytest.mark.parametrize("value", ["2026-05-15", "2026-05-18"])
+    def test_sch_u_02_valid_day_date(value: str) -> None:
+>       from backend.app.modules.schedule.schemas import validate_day_date
+E       ModuleNotFoundError: No module named 'backend.app.modules'
+
+tests\unit\schedule\test_validators.py:35: ModuleNotFoundError
+__________________ test_sch_u_02_valid_day_date[2026-05-18] ___________________
+
+value = '2026-05-18'
+
+    @pytest.mark.parametrize("value", ["2026-05-15", "2026-05-18"])
+    def test_sch_u_02_valid_day_date(value: str) -> None:
+>       from backend.app.modules.schedule.schemas import validate_day_date
+E       ModuleNotFoundError: No module named 'backend.app.modules'
+
+tests\unit\schedule\test_validators.py:35: ModuleNotFoundError
+____________ test_sch_u_02_day_date_out_of_trip_range[2026-05-14] _____________
+
+value = '2026-05-14'
+
+    @pytest.mark.parametrize("value", ["2026-05-14", "2026-05-19"])
+    def test_sch_u_02_day_date_out_of_trip_range(value: str) -> None:
+>       from backend.app.modules.schedule.schemas import validate_day_date
+E       ModuleNotFoundError: No module named 'backend.app.modules'
+
+tests\unit\schedule\test_validators.py:42: ModuleNotFoundError
+____________ test_sch_u_02_day_date_out_of_trip_range[2026-05-19] _____________
+
+value = '2026-05-19'
+
+    @pytest.mark.parametrize("value", ["2026-05-14", "2026-05-19"])
+    def test_sch_u_02_day_date_out_of_trip_range(value: str) -> None:
+>       from backend.app.modules.schedule.schemas import validate_day_date
+E       ModuleNotFoundError: No module named 'backend.app.modules'
+
+tests\unit\schedule\test_validators.py:42: ModuleNotFoundError
+_____________________ test_sch_u_02_invalid_calendar_date _____________________
+
+    def test_sch_u_02_invalid_calendar_date() -> None:
+>       from backend.app.modules.schedule.schemas import validate_day_date
+E       ModuleNotFoundError: No module named 'backend.app.modules'
+
+tests\unit\schedule\test_validators.py:51: ModuleNotFoundError
+___________________ test_sch_a_01_day_state_and_sort_order ____________________
+
+client = <starlette.testclient.TestClient object at 0x000002541EC1A480>
+seed = SeedData(owner_id=UUID('177fdf64-a78e-4a82-96f3-edccf6096cd5'), editor_id=UUID('a5aa6551-d38a-4a99-ada9-5ee290146b60')...'), 'pantheon': UUID('f5e92f60-6359-4ef8-a578-e5334a3ab934'), 'artemis': UUID('8a713d0b-6ab7-422b-9b70-d33e4e133517')})
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x2541ec1a540>
+
+    def test_sch_a_01_day_state_and_sort_order(
+        client: TestClient, seed: SeedData, db_conn: Any
+    ) -> None:
+        cookies = auth_cookies(seed.owner_token, seed.owner_csrf)
+    
+        empty = client.get(_day_url(seed.trip_id, "2026-05-15"), cookies=cookies)
+>       assert empty.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\api\schedule\test_schedule_api.py:49: AssertionError
+_________________ test_sch_a_02_add_activity_repeat_and_limit _________________
+
+client = <starlette.testclient.TestClient object at 0x000002541EC50A10>
+seed = SeedData(owner_id=UUID('bc11dd24-4f5f-44f6-97bf-037c609da467'), editor_id=UUID('a0e5c029-9e2c-42bc-9d23-bce79b2d37bf')...'), 'pantheon': UUID('e2831139-ac12-4897-8cc9-e7a084c38e78'), 'artemis': UUID('69fd186b-ba62-4840-ba1b-c2ed043cd896')})
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x2541ec51790>
+
+    def test_sch_a_02_add_activity_repeat_and_limit(
+        client: TestClient, seed: SeedData, db_conn: Any
+    ) -> None:
+        cookies = auth_cookies(seed.owner_token, seed.owner_csrf)
+        headers = csrf_headers(seed.owner_csrf)
+        url = _activities_url(seed.trip_id, "2026-05-15")
+    
+        first = client.post(
+            url,
+            json={
+                "placeId": str(seed.places["colosseum"]),
+                "visitTime": "10:00",
+                "expectedDayVersion": 0,
+            },
+            cookies=cookies,
+            headers=headers,
+        )
+>       assert first.status_code == 201
+E       assert 404 == 201
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\api\schedule\test_schedule_api.py:100: AssertionError
+___________________ test_sch_a_03_poi_token_and_idempotency ___________________
+
+client = <starlette.testclient.TestClient object at 0x000002541EC535C0>
+seed = SeedData(owner_id=UUID('d68ba1bf-2c35-4a65-ad8e-5c2c5781aae2'), editor_id=UUID('481a9637-1ee6-4eb2-b7ef-68593c8f3723')...'), 'pantheon': UUID('7ed1b694-8736-49c7-8d53-2d3c99f47237'), 'artemis': UUID('c72bd3cd-e3c5-417c-9917-d10c7d5cea23')})
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x2541ec533e0>
+
+    def test_sch_a_03_poi_token_and_idempotency(
+        client: TestClient, seed: SeedData, db_conn: Any
+    ) -> None:
+        cookies = auth_cookies(seed.owner_token, seed.owner_csrf)
+        url = _activities_url(seed.trip_id, "2026-05-15")
+        idempotency_key = "c9d8e7f6-4444-4000-8000-000000000004"
+        token = sign_poi_token(
+            {
+                "osmId": "node/12345",
+                "name": "Колизей",
+                "lat": 41.8902,
+                "lon": 12.4922,
+                "address": "Рим, Piazza del Colosseo, 1",
+                "isOutsideCity": False,
+            },
+            secret=POI_SECRET,
+            issued_at=int(time.time()) - 300,
+        )
+        payload = {"poiToken": token, "visitTime": "10:00", "expectedDayVersion": 0}
+        headers = csrf_headers(seed.owner_csrf, idempotency_key=idempotency_key)
+    
+        created = client.post(url, json=payload, cookies=cookies, headers=headers)
+>       assert created.status_code == 201
+E       assert 404 == 201
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\api\schedule\test_schedule_api.py:194: AssertionError
+________________ test_sch_a_04_reorder_validation_and_conflict ________________
+
+client = <starlette.testclient.TestClient object at 0x000002541EC74AD0>
+seed = SeedData(owner_id=UUID('3b81fec8-08fd-464b-a8fb-443445786a84'), editor_id=UUID('53c651d2-3be8-41a8-b379-0145faf1275f')...'), 'pantheon': UUID('4ed7685a-a013-41cd-bfc2-72685e88175a'), 'artemis': UUID('9d381b1d-251a-41ee-ac9b-997ccaf7015d')})
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x2541ec76780>
+
+    def test_sch_a_04_reorder_validation_and_conflict(
+        client: TestClient, seed: SeedData, db_conn: Any
+    ) -> None:
+        cookies = auth_cookies(seed.owner_token, seed.owner_csrf)
+        headers = csrf_headers(seed.owner_csrf)
+    
+        day = date(2026, 5, 17)
+        create_day_state(db_conn, trip_id=seed.trip_id, day_date=day, day_version=5)
+        activity_a, activity_b, activity_c = create_activities(
+            db_conn,
+            trip_id=seed.trip_id,
+            day_date=day,
+            place_ids=[
+                seed.places["colosseum"],
+                seed.places["forum"],
+                seed.places["pantheon"],
+            ],
+        )
+        reorder_url = f"{_activities_url(seed.trip_id, '2026-05-17')}/reorder"
+    
+        reordered = client.put(
+            reorder_url,
+            json={
+                "activityIds": [str(activity_c), str(activity_a), str(activity_b)],
+                "expectedDayVersion": 5,
+            },
+            cookies=cookies,
+            headers=headers,
+        )
+>       assert reordered.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\api\schedule\test_schedule_api.py:272: AssertionError
+_______________________ test_sch_a_05_update_visit_time _______________________
+
+client = <starlette.testclient.TestClient object at 0x000002541EC758B0>
+seed = SeedData(owner_id=UUID('18c9790d-17b1-423d-a533-0c464227c5cb'), editor_id=UUID('6f8485aa-578c-41cb-af95-c0cde97f56a5')...'), 'pantheon': UUID('5f648caa-a9f8-4df9-a49d-919f2fe7eca8'), 'artemis': UUID('27c82750-a6b4-4b87-8952-0f1733d858a1')})
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x2541ec75280>
+
+    def test_sch_a_05_update_visit_time(
+        client: TestClient, seed: SeedData, db_conn: Any
+    ) -> None:
+        cookies = auth_cookies(seed.owner_token, seed.owner_csrf)
+        headers = csrf_headers(seed.owner_csrf)
+    
+        day = date(2026, 5, 17)
+        create_day_state(db_conn, trip_id=seed.trip_id, day_date=day, day_version=4)
+        activity_a, activity_b, activity_c, activity_d = create_activities(
+            db_conn,
+            trip_id=seed.trip_id,
+            day_date=day,
+            place_ids=[
+                seed.places["colosseum"],
+                seed.places["forum"],
+                seed.places["pantheon"],
+                seed.places["artemis"],
+            ],
+        )
+        patch_url = f"{_activities_url(seed.trip_id, '2026-05-17')}/{activity_b}"
+    
+        updated = client.patch(
+            patch_url,
+            json={"visitTime": "15:30", "expectedDayVersion": 4},
+            cookies=cookies,
+            headers=headers,
+        )
+>       assert updated.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\api\schedule\test_schedule_api.py:401: AssertionError
+________________ test_sch_a_06_delete_activity_and_keep_place _________________
+
+client = <starlette.testclient.TestClient object at 0x000002541EC52E40>
+seed = SeedData(owner_id=UUID('ecaaf8f8-c85d-45b6-8925-91afc85434ac'), editor_id=UUID('e938e00f-21f0-4a6d-a492-5a9ebf0160b0')...'), 'pantheon': UUID('835537a5-fb47-4f36-9a20-39ace24c39c3'), 'artemis': UUID('9006c291-dc9d-4501-b1ff-cf388bb7a016')})
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x2541ec539b0>
+
+    def test_sch_a_06_delete_activity_and_keep_place(
+        client: TestClient, seed: SeedData, db_conn: Any
+    ) -> None:
+        cookies = auth_cookies(seed.owner_token, seed.owner_csrf)
+        headers = csrf_headers(seed.owner_csrf)
+    
+        other_day = date(2026, 5, 15)
+        create_day_state(db_conn, trip_id=seed.trip_id, day_date=other_day, day_version=1)
+        other_activity = create_activity(
+            db_conn,
+            trip_id=seed.trip_id,
+            day_date=other_day,
+            place_id=seed.places["colosseum"],
+            sort_order=1,
+            visit_time="10:00",
+        )
+    
+        day = date(2026, 5, 17)
+        create_day_state(db_conn, trip_id=seed.trip_id, day_date=day, day_version=1)
+        activity_a, activity_b, activity_c, activity_d = create_activities(
+            db_conn,
+            trip_id=seed.trip_id,
+            day_date=day,
+            place_ids=[
+                seed.places["forum"],
+                seed.places["colosseum"],
+                seed.places["pantheon"],
+                seed.places["artemis"],
+            ],
+        )
+    
+        delete_url = (
+            f"{_activities_url(seed.trip_id, '2026-05-17')}/{activity_b}?expectedDayVersion=1"
+        )
+        deleted = client.delete(delete_url, cookies=cookies, headers=headers)
+>       assert deleted.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\api\schedule\test_schedule_api.py:477: AssertionError
+_____________ test_sch_a_07_access_control_and_payload_validation _____________
+
+client = <starlette.testclient.TestClient object at 0x000002541EC50D40>
+seed = SeedData(owner_id=UUID('df44d375-4d79-4ac5-94df-184d7465e84e'), editor_id=UUID('fe102fb8-0b5b-4c43-b9bf-982cb9961f37')...'), 'pantheon': UUID('11d22c39-dbcb-4ddf-b0f2-ee0560b7138c'), 'artemis': UUID('863c9720-5b1a-4a23-808f-7a7804ac0d88')})
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x2541ec51100>
+
+    def test_sch_a_07_access_control_and_payload_validation(
+        client: TestClient, seed: SeedData, db_conn: Any
+    ) -> None:
+        day = date(2026, 5, 16)
+        day_url = _day_url(seed.trip_id, "2026-05-16")
+        post_url = _activities_url(seed.trip_id, "2026-05-16")
+        patch_url = f"{post_url}/{seed.activities['forum']}"
+    
+        unauthorized = client.get(day_url)
+>       assert unauthorized.status_code == 401
+E       assert 404 == 401
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\api\schedule\test_schedule_api.py:512: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  d:\Git\aidev-vovchekkk\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/api/schedule/test_schedule_api.py::test_sch_a_01_day_state_and_sort_order
+tests/api/schedule/test_schedule_api.py::test_sch_a_02_add_activity_repeat_and_limit
+tests/api/schedule/test_schedule_api.py::test_sch_a_03_poi_token_and_idempotency
+tests/api/schedule/test_schedule_api.py::test_sch_a_04_reorder_validation_and_conflict
+tests/api/schedule/test_schedule_api.py::test_sch_a_05_update_visit_time
+tests/api/schedule/test_schedule_api.py::test_sch_a_06_delete_activity_and_keep_place
+  d:\Git\aidev-vovchekkk\.venv\Lib\site-packages\starlette\testclient.py:518: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/unit/schedule/test_validators.py::test_sch_u_01_valid_visit_time[00:00]
+FAILED tests/unit/schedule/test_validators.py::test_sch_u_01_valid_visit_time[10:00]
+FAILED tests/unit/schedule/test_validators.py::test_sch_u_01_valid_visit_time[23:59]
+FAILED tests/unit/schedule/test_validators.py::test_sch_u_01_valid_visit_time[None]
+FAILED tests/unit/schedule/test_validators.py::test_sch_u_01_invalid_visit_time[24:00]
+FAILED tests/unit/schedule/test_validators.py::test_sch_u_01_invalid_visit_time[12:60]
+FAILED tests/unit/schedule/test_validators.py::test_sch_u_01_invalid_visit_time[9:00]
+FAILED tests/unit/schedule/test_validators.py::test_sch_u_01_invalid_visit_time[10-00]
+FAILED tests/unit/schedule/test_validators.py::test_sch_u_02_valid_day_date[2026-05-15]
+FAILED tests/unit/schedule/test_validators.py::test_sch_u_02_valid_day_date[2026-05-18]
+FAILED tests/unit/schedule/test_validators.py::test_sch_u_02_day_date_out_of_trip_range[2026-05-14]
+FAILED tests/unit/schedule/test_validators.py::test_sch_u_02_day_date_out_of_trip_range[2026-05-19]
+FAILED tests/unit/schedule/test_validators.py::test_sch_u_02_invalid_calendar_date
+FAILED tests/api/schedule/test_schedule_api.py::test_sch_a_01_day_state_and_sort_order
+FAILED tests/api/schedule/test_schedule_api.py::test_sch_a_02_add_activity_repeat_and_limit
+FAILED tests/api/schedule/test_schedule_api.py::test_sch_a_03_poi_token_and_idempotency
+FAILED tests/api/schedule/test_schedule_api.py::test_sch_a_04_reorder_validation_and_conflict
+FAILED tests/api/schedule/test_schedule_api.py::test_sch_a_05_update_visit_time
+FAILED tests/api/schedule/test_schedule_api.py::test_sch_a_06_delete_activity_and_keep_place
+FAILED tests/api/schedule/test_schedule_api.py::test_sch_a_07_access_control_and_payload_validation
+20 failed, 3 passed, 7 warnings in 2.25s
