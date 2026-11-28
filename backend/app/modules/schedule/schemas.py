@@ -19,23 +19,33 @@ _DAY_DATE_RANGE_MESSAGE = "Дата вне диапазона дат поезд�
 _SOURCE_MESSAGE = "Укажите ровно одно из полей: placeId или poiToken"
 
 
+def validation_failed(field: str, message: str) -> AppError:
+    """Формирует `400 VALIDATION_FAILED` с массивом `fields` по `docs/api.md` §0."""
+    return AppError(
+        400,
+        "VALIDATION_FAILED",
+        message,
+        {"fields": [{"field": field, "message": message}]},
+    )
+
+
 def validate_visit_time(value: str | None) -> str | None:
     """Проверяет время посещения в формате `HH:mm` (00:00–23:59) без конвертации часового пояса."""
     if value is None:
         return None
     if not VISIT_TIME_PATTERN.fullmatch(value):
-        raise AppError(400, "VALIDATION_FAILED", _VISIT_TIME_MESSAGE)
+        raise validation_failed("visitTime", _VISIT_TIME_MESSAGE)
     return value
 
 
 def validate_day_date(value: str, start_date: date, end_date: date) -> date:
     """Проверяет дату дня `YYYY-MM-DD` и её попадание в диапазон дат поездки."""
     if not DAY_DATE_PATTERN.fullmatch(value):
-        raise AppError(400, "VALIDATION_FAILED", _DAY_DATE_FORMAT_MESSAGE)
+        raise validation_failed("date", _DAY_DATE_FORMAT_MESSAGE)
     try:
         parsed = date.fromisoformat(value)
     except ValueError:
-        raise AppError(400, "VALIDATION_FAILED", _DAY_DATE_FORMAT_MESSAGE) from None
+        raise validation_failed("date", _DAY_DATE_FORMAT_MESSAGE) from None
     if parsed < start_date or parsed > end_date:
         raise AppError(400, "DATE_OUT_OF_TRIP_RANGE", _DAY_DATE_RANGE_MESSAGE)
     return parsed
@@ -65,7 +75,7 @@ class ReorderActivitiesRequest(StrictRequestModel):
 
 class UpdateActivityRequest(StrictRequestModel):
     expected_day_version: int = Field(ge=1)
-    visit_time: str | None = None
+    visit_time: str | None
 
 
 class ActivityItem(BaseModel):

@@ -1,13 +1,60 @@
-.venv\Scripts\python.exe -m pytest -q  
-.............................                                            [100%]
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- d:\Git\aidev-vovchekkk\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: d:\Git\aidev-vovchekkk
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 38 items
+
+tests/api/schedule/test_schedule_api.py::test_sch_a_01_day_state_and_sort_order PASSED [  2%]
+tests/api/schedule/test_schedule_api.py::test_sch_a_02_add_activity_repeat_and_limit PASSED [  5%]
+tests/api/schedule/test_schedule_api.py::test_sch_a_03_poi_token_and_idempotency PASSED [  7%]
+tests/api/schedule/test_schedule_api.py::test_sch_a_04_reorder_validation_and_conflict PASSED [ 10%]
+tests/api/schedule/test_schedule_api.py::test_sch_a_05_update_visit_time PASSED [ 13%]
+tests/api/schedule/test_schedule_api.py::test_sch_a_06_delete_activity_and_keep_place PASSED [ 15%]
+tests/api/schedule/test_schedule_api.py::test_sch_a_07_access_control_and_payload_validation PASSED [ 18%]
+tests/api/schedule/test_schedule_review.py::test_invalid_day_date_returns_400 PASSED [ 21%]
+tests/api/schedule/test_schedule_review.py::test_poi_token_without_idempotency_key_returns_validation_failed PASSED [ 23%]
+tests/api/schedule/test_schedule_review.py::test_delete_first_last_and_single_activity_compacts_order PASSED [ 26%]
+tests/api/schedule/test_schedule_review.py::test_delete_stale_day_version_returns_conflict PASSED [ 28%]
+tests/api/schedule/test_schedule_review.py::test_editor_can_manage_schedule_and_outsider_forbidden PASSED [ 31%]
+tests/api/schedule/test_schedule_review.py::test_lazy_day_state_only_for_mutated_day PASSED [ 34%]
+tests/api/schedule/test_schedule_review.py::test_place_from_other_trip_returns_place_not_found PASSED [ 36%]
+tests/api/schedule/test_schedule_review.py::test_validation_failed_contains_fields_and_keeps_db PASSED [ 39%]
+tests/api/schedule/test_schedule_review.py::test_reorder_duplicate_activity_ids_returns_validation_failed PASSED [ 42%]
+tests/unit/schedule/test_validators.py::test_sch_u_01_valid_visit_time[00:00] PASSED [ 44%]
+tests/unit/schedule/test_validators.py::test_sch_u_01_valid_visit_time[10:00] PASSED [ 47%]
+tests/unit/schedule/test_validators.py::test_sch_u_01_valid_visit_time[23:59] PASSED [ 50%]
+tests/unit/schedule/test_validators.py::test_sch_u_01_valid_visit_time[None] PASSED [ 52%]
+tests/unit/schedule/test_validators.py::test_sch_u_01_invalid_visit_time[24:00] PASSED [ 55%]
+tests/unit/schedule/test_validators.py::test_sch_u_01_invalid_visit_time[12:60] PASSED [ 57%]
+tests/unit/schedule/test_validators.py::test_sch_u_01_invalid_visit_time[9:00] PASSED [ 60%]
+tests/unit/schedule/test_validators.py::test_sch_u_01_invalid_visit_time[10-00] PASSED [ 63%]
+tests/unit/schedule/test_validators.py::test_sch_u_02_valid_day_date[2026-05-15] PASSED [ 65%]
+tests/unit/schedule/test_validators.py::test_sch_u_02_valid_day_date[2026-05-18] PASSED [ 68%]
+tests/unit/schedule/test_validators.py::test_sch_u_02_day_date_out_of_trip_range[2026-05-14] PASSED [ 71%]
+tests/unit/schedule/test_validators.py::test_sch_u_02_day_date_out_of_trip_range[2026-05-19] PASSED [ 73%]
+tests/unit/schedule/test_validators.py::test_sch_u_02_invalid_calendar_date PASSED [ 76%]
+tests/unit/schedule/test_validators.py::test_sch_u_03_valid_poi_token PASSED [ 78%]
+tests/unit/schedule/test_validators.py::test_sch_u_03_tampered_poi_token PASSED [ 81%]
+tests/unit/schedule/test_validators.py::test_sch_u_03_expired_poi_token PASSED [ 84%]
+tests/unit/test_smoke.py::test_health_live PASSED                        [ 86%]
+tests/unit/test_smoke.py::test_json_depth_limits PASSED                  [ 89%]
+tests/unit/test_smoke.py::test_json_body_limits_in_middleware PASSED     [ 92%]
+tests/unit/test_smoke.py::test_poi_token_roundtrip PASSED                [ 94%]
+tests/unit/test_smoke.py::test_poi_token_rejects_expired_and_tampered PASSED [ 97%]
+tests/unit/test_smoke.py::test_database_schema_has_all_tables PASSED     [100%]
+
 ============================== warnings summary ===============================
 .venv\Lib\site-packages\fastapi\testclient.py:1
   d:\Git\aidev-vovchekkk\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
     from starlette.testclient import TestClient as TestClient  # noqa
 
 tests/api/schedule/test_schedule_api.py: 24 warnings
+tests/api/schedule/test_schedule_review.py: 22 warnings
   d:\Git\aidev-vovchekkk\.venv\Lib\site-packages\starlette\testclient.py:518: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
     return super().request(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-29 passed, 25 warnings in 3.48s
+======================= 38 passed, 47 warnings in 5.03s =======================

@@ -16,10 +16,11 @@ from backend.app.modules.schedule.schemas import (
     UpdateActivityRequest,
     validate_day_date,
     validate_visit_time,
+    validation_failed,
 )
 from backend.app.shared.db import with_tx
 from backend.app.shared.errors import AppError
-from backend.app.shared.poi_token import verify_poi_token
+from backend.app.shared.poi_token import PoiTokenData, verify_poi_token
 
 MAX_ACTIVITIES_PER_DAY = 100
 MAX_IDEMPOTENCY_KEY_LENGTH = 128
@@ -37,6 +38,7 @@ _IDEMPOTENCY_REQUIRED_MESSAGE = (
 )
 _PLACE_NOT_FOUND_MESSAGE = "Место не найдено в этой поездке"
 _PLACE_SOURCE_MESSAGE = "Укажите ровно одно из полей: placeId или poiToken"
+_POI_INVALID_MESSAGE = "Данные места из каталога некорректны. Найдите место заново"
 _ACTIVITY_NOT_FOUND_MESSAGE = "Активность не найдена"
 _TRIP_NOT_FOUND_MESSAGE = "Поездка не найдена"
 _REORDER_MESSAGE = (
@@ -114,10 +116,25 @@ def _resolve_idempotency_key(
 ) -> str | None:
     key = raw_key.strip() if raw_key is not None else None
     if key is not None and (not key or len(key) > MAX_IDEMPOTENCY_KEY_LENGTH):
-        raise AppError(400, "VALIDATION_FAILED", _IDEMPOTENCY_KEY_MESSAGE)
+        raise validation_failed("Idempotency-Key", _IDEMPOTENCY_KEY_MESSAGE)
     if payload.poi_token is not None and key is None:
-        raise AppError(400, "VALIDATION_FAILED", _IDEMPOTENCY_REQUIRED_MESSAGE)
+        raise validation_failed("Idempotency-Key", _IDEMPOTENCY_REQUIRED_MESSAGE)
     return key
+
+
+def _validate_poi_payload(poi: PoiTokenData) -> None:
+    """Проверяет данные подписанного `poiToken` до вставки в `places`."""
+    trimmed_name = poi.name.strip()
+    if (
+        not poi.osm_id
+        or len(poi.osm_id) > 64
+        or len(poi.name) > 150
+        or not 1 <= len(trimmed_name) <= 150
+        or (poi.address is not None and len(poi.address) > 255)
+        or not -90.0 <= poi.lat <= 90.0
+        or not -180.0 <= poi.lon <= 180.0
+    ):
+        raise AppError(400, "INVALID_POI_TOKEN", _POI_INVALID_MESSAGE)
 
 
 def _request_hash(day: date, payload: AddActivityRequest) -> str:
@@ -132,7 +149,10 @@ def _request_hash(day: date, payload: AddActivityRequest) -> str:
 
 
 def _resolve_place(
-    conn: Any, trip_id: UUID, payload: AddActivityRequest
+    conn: Any,
+    trip_id: UUID,
+    payload: AddActivityRequest,
+    poi: PoiTokenData | None,
 ) -> repository.PlaceRow:
     if payload.place_id is not None:
         place = repository.get_place_in_trip(conn, trip_id, payload.place_id)
@@ -140,9 +160,8 @@ def _resolve_place(
             raise AppError(404, "PLACE_NOT_FOUND", _PLACE_NOT_FOUND_MESSAGE)
         return place
 
-    if payload.poi_token is None:
-        raise AppError(400, "VALIDATION_FAILED", _PLACE_SOURCE_MESSAGE)
-    poi = verify_poi_token(payload.poi_token)
+    if poi is None:
+        raise validation_failed("poiToken", _PLACE_SOURCE_MESSAGE)
     existing = repository.find_place_by_osm(conn, trip_id, poi.osm_id)
     if existing is not None:
         return existing
@@ -175,15 +194,22 @@ def add_activity(
     raw_date: str,
     payload: AddActivityRequest,
     raw_idempotency_key: str | None,
-) -> dict[str, Any]:
+) -> tuple[int, ActivityMutationResponse]:
     visit_time = validate_visit_time(payload.visit_time)
     idempotency_key = _resolve_idempotency_key(payload, raw_idempotency_key)
+    poi: PoiTokenData | None = None
     if payload.poi_token is not None:
-        verify_poi_token(payload.poi_token)
+        poi = verify_poi_token(payload.poi_token)
+        _validate_poi_payload(poi)
 
     with with_tx() as conn:
         day = _resolve_day(conn, trip_id, raw_date)
         request_hash = _request_hash(day, payload)
+
+        if payload.expected_day_version == 0:
+            repository.insert_day_state_if_absent(conn, trip_id, day)
+
+        current_version = repository.lock_day_version(conn, trip_id, day)
 
         if idempotency_key is not None:
             record = repository.get_idempotency(
@@ -192,19 +218,17 @@ def add_activity(
             if record is not None and record.is_active:
                 if record.request_hash != request_hash:
                     raise AppError(409, "IDEMPOTENCY_CONFLICT", _IDEMPOTENCY_CONFLICT_MESSAGE)
-                return record.response_body
+                return record.status_code, ActivityMutationResponse.model_validate(
+                    record.response_body
+                )
 
-        if payload.expected_day_version == 0:
-            repository.insert_day_state_if_absent(conn, trip_id, day)
-
-        current_version = repository.lock_day_version(conn, trip_id, day)
         if current_version is None or current_version != payload.expected_day_version:
             raise _day_conflict(0 if current_version is None else current_version)
 
         if repository.count_activities(conn, trip_id, day) >= MAX_ACTIVITIES_PER_DAY:
             raise AppError(409, "DAY_ACTIVITY_LIMIT_EXCEEDED", _LIMIT_MESSAGE)
 
-        place = _resolve_place(conn, trip_id, payload)
+        place = _resolve_place(conn, trip_id, payload, poi)
         sort_order = repository.next_sort_order(conn, trip_id, day)
         activity_id = uuid4()
         repository.insert_activity(
@@ -237,7 +261,7 @@ def add_activity(
                 status_code=201,
                 response_body=body,
             )
-    return body
+    return 201, response
 
 
 def reorder_activities(
@@ -257,7 +281,7 @@ def reorder_activities(
             or len(requested) != len(existing_ids)
             or set(requested) != existing_ids
         ):
-            raise AppError(400, "VALIDATION_FAILED", _REORDER_MESSAGE)
+            raise validation_failed("activityIds", _REORDER_MESSAGE)
 
         for position, activity_id in enumerate(requested, start=1):
             repository.set_sort_order(

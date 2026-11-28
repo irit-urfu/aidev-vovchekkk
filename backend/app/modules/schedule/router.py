@@ -4,6 +4,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from backend.app.modules.schedule import service
@@ -24,7 +25,6 @@ def _dump(model: BaseModel) -> dict[str, Any]:
 
 @router.get("/{trip_id}/days/{day_date}")
 def get_day(
-    trip_id: UUID,
     day_date: str,
     member: TripMemberContext = Depends(require_trip_member()),
 ) -> dict[str, Any]:
@@ -33,25 +33,24 @@ def get_day(
 
 @router.post("/{trip_id}/days/{day_date}/activities", status_code=201)
 def add_activity(
-    trip_id: UUID,
     day_date: str,
     payload: AddActivityRequest,
     member: TripMemberContext = Depends(require_trip_member()),
     _: None = Depends(require_csrf),
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
-) -> dict[str, Any]:
-    return service.add_activity(
+) -> JSONResponse:
+    status_code, response = service.add_activity(
         member.user_id,
         member.trip_id,
         day_date,
         payload,
         idempotency_key,
     )
+    return JSONResponse(status_code=status_code, content=_dump(response))
 
 
 @router.put("/{trip_id}/days/{day_date}/activities/reorder")
 def reorder_activities(
-    trip_id: UUID,
     day_date: str,
     payload: ReorderActivitiesRequest,
     member: TripMemberContext = Depends(require_trip_member()),
@@ -62,7 +61,6 @@ def reorder_activities(
 
 @router.patch("/{trip_id}/days/{day_date}/activities/{activity_id}")
 def update_activity(
-    trip_id: UUID,
     day_date: str,
     activity_id: UUID,
     payload: UpdateActivityRequest,
@@ -76,7 +74,6 @@ def update_activity(
 
 @router.delete("/{trip_id}/days/{day_date}/activities/{activity_id}")
 def delete_activity(
-    trip_id: UUID,
     day_date: str,
     activity_id: UUID,
     expected_day_version: int = Query(alias="expectedDayVersion", ge=1),

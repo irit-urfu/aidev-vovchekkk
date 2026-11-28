@@ -12,8 +12,6 @@ POI_SECRET = "test-poi-secret-value-0123456789"
 SESSION_COOKIE = "__Host-tf_sid"
 CSRF_COOKIE = "tf_csrf"
 CSRF_HEADER = "X-CSRF-Token"
-TRIP_START = date(2026, 5, 15)
-TRIP_END = date(2026, 5, 18)
 
 
 @dataclass(frozen=True, slots=True)
