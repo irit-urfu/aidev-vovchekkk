@@ -18,6 +18,8 @@ erDiagram
   TRIP ||--o{ TRIP_DAY_STATE : "фиксирует версию дня"
   TRIP ||--o{ ACTIVITY : "содержит расписание"
   PLACE ||--o{ ACTIVITY : "планируется в"
+  TRIP ||--o{ IDEMPOTENCY_KEY : "идемпотентность"
+  USER ||--o{ IDEMPOTENCY_KEY : "отправляет запрос"
 
   USER {
     uuid id PK "ФТ-1"
@@ -83,7 +85,7 @@ erDiagram
   TRIP_DAY_STATE {
     uuid trip_id PK "FK -> TRIP, ФТ-11, ФТ-28"
     date day_date PK "YYYY-MM-DD, ФТ-11"
-    int day_version "версия дня OCC, БП-7, ФТ-28"
+    int day_version "версия дня OCC (>=0, после мутации >=1), БП-7, ФТ-28"
   }
 
   ACTIVITY {
@@ -94,6 +96,17 @@ erDiagram
     int sort_order "1..100 непрерывно в дне, БП-5, ФТ-28"
     string visit_time "HH:mm или NULL, БП-10, ФТ-32, ФТ-43"
     timestamptz created_at "ФТ-29"
+  }
+
+  IDEMPOTENCY_KEY {
+    uuid trip_id PK "FK -> TRIP, ФТ-36"
+    uuid user_id PK "FK -> USER, ФТ-36"
+    string idempotency_key PK "заголовок Idempotency-Key (1..128), ФТ-36"
+    string request_hash "SHA-256 канонического тела запроса, ФТ-36"
+    int status_code "HTTP-код сохранённого ответа, ФТ-36"
+    jsonb response_body "тело сохранённого ответа, ФТ-36"
+    timestamptz expires_at "TTL 24 ч, ФТ-36"
+    timestamptz created_at "ФТ-36"
   }
 ```
 
@@ -115,6 +128,7 @@ erDiagram
 | **Каталог мест поездки** | **нет** — выборка `places` с флагом наличия в `activities` | ФТ-38, ФТ-40, БП-6 | шторка каталога мест, защита удаления `PLACE_IN_USE` |
 | **Маршрут дня** | **нет** — линия координат активностей дня по `sort_order` | ФТ-47, БП-5 | полилиния на карте MapLibre GL |
 | **Город из геопоиска** | **нет** — внешний запрос Nominatim, сохраняются поля в `trips` | ФТ-9 | мастер создания поездки |
+| *(Служебная таблица)* `idempotency_keys` | да (`idempotency_keys`) | ФТ-36 | хранение ответа `POST .../activities` по `Idempotency-Key` на 24 ч |
 
 ---
 
@@ -207,7 +221,7 @@ CREATE INDEX idx_places_trip_origin ON places (trip_id, origin);
 CREATE TABLE trip_day_states (
   trip_id UUID NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
   day_date DATE NOT NULL,
-  day_version INTEGER NOT NULL DEFAULT 1 CHECK (day_version >= 1),
+  day_version INTEGER NOT NULL DEFAULT 0 CHECK (day_version >= 0),
   PRIMARY KEY (trip_id, day_date)
 );
 
@@ -227,13 +241,28 @@ CREATE TABLE activities (
 
 CREATE INDEX idx_activities_place_id ON activities (place_id);
 CREATE INDEX idx_activities_trip_day_order ON activities (trip_id, day_date, sort_order);
+
+CREATE TABLE idempotency_keys (
+  trip_id UUID NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  idempotency_key VARCHAR(128) NOT NULL CHECK (LENGTH(BTRIM(idempotency_key)) BETWEEN 1 AND 128),
+  request_hash CHAR(64) NOT NULL,
+  status_code INTEGER NOT NULL,
+  response_body JSONB NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (trip_id, user_id, idempotency_key)
+);
+
+CREATE INDEX idx_idempotency_keys_expires_at ON idempotency_keys (expires_at);
 ```
 
 ### Примечания к целостности и транзакциям
-1. **Удаление поездки (`БП-9`, `ФТ-17`):** `DELETE FROM trips WHERE id = $1` каскадно удаляет `trip_members`, `trip_invites`, `trip_day_states`, `activities` и `places`. Порядок удаления активностей до мест гарантируется внешним ключом (`ON DELETE CASCADE` на `trip_id` у `activities` и `places`, при `ON DELETE RESTRICT` на `place_id` — при удалении поездки используется явный порядок удаления `activities` $\to$ `trip_day_states` $\to$ `places` $\to$ `trip_invites` $\to$ `trip_members` $\to$ `trips` внутри одной транзакции).
+1. **Удаление поездки (`БП-9`, `ФТ-17`):** `DELETE FROM trips WHERE id = $1` каскадно удаляет `trip_members`, `trip_invites`, `trip_day_states`, `activities`, `places` и `idempotency_keys`. Порядок удаления активностей до мест гарантируется внешним ключом (`ON DELETE CASCADE` на `trip_id` у `activities` и `places`, при `ON DELETE RESTRICT` на `place_id` — при удалении поездки используется явный порядок удаления `activities` $\to$ `trip_day_states` $\to$ `places` $\to$ `idempotency_keys` $\to$ `trip_invites` $\to$ `trip_members` $\to$ `trips` внутри одной транзакции).
 2. **Удаление места (`БП-6`, `ФТ-40`):** ограничение `ON DELETE RESTRICT` на `activities(place_id)` на уровне БД защищает от удаления места, пока оно используется хотя бы в одной активности.
 3. **Исключение Seq Scan (`НФТ-16`):** все проверки количества активностей дня и выборки каталога идут по индексам `(trip_id, day_date, sort_order)` и `(place_id)`.
-4. **Перестановка порядка (`ФТ-28`):** транзакция берёт `SELECT day_version FROM trip_day_states WHERE trip_id = $1 AND day_date = $2 FOR UPDATE`, проверяет `day_version === expectedDayVersion`, обновляет `sort_order` с отложенной проверкой `uq_activities_day_order` и делает `day_version = day_version + 1`.
+4. **Ленивое создание `trip_day_states` и OCC (`ФТ-11`, `ФТ-28`, `БП-7`):** если для `(trip_id, day_date)` записи ещё нет, чтение дня возвращает `dayVersion = 0`. При первой мутации дня с `expectedDayVersion = 0` транзакция выполняет `INSERT INTO trip_day_states (trip_id, day_date, day_version) VALUES ($1, $2, 0) ON CONFLICT DO NOTHING`, затем `SELECT day_version FROM trip_day_states WHERE trip_id = $1 AND day_date = $2 FOR UPDATE`, проверяет `day_version = expectedDayVersion`, выполняет мутацию (`sort_order` с отложенным индексом `uq_activities_day_order`) и инкрементирует `day_version = day_version + 1` (таким образом, любая зафиксированная строка после первой мутации имеет `day_version >= 1`). При `expectedDayVersion >= 1` и отсутствии строки возвращается конфликт `409 DAY_VERSION_CONFLICT` с `currentDayVersion = 0` без создания строки.
+5. **Идемпотентность добавления активности (`ФТ-36`):** при наличии заголовка `Idempotency-Key` проверка и запись в `idempotency_keys` выполняются в той же транзакции, что и вставка в `activities`. Если активная запись (`expires_at > NOW()`) найдена с тем же `request_hash`, возвращаются сохранённые `status_code` и `response_body` без повторного изменения дня; при другом `request_hash` возвращается `409 IDEMPOTENCY_CONFLICT`. Просроченная запись (`expires_at <= NOW()`) перезаписывается.
 
 ---
 
