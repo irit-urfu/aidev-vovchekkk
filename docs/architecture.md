@@ -292,6 +292,45 @@ flowchart LR
 
 ---
 
+## 10. Пайплайн срезов и архитектура ближайших фич (ДЗ 8: auth и trips)
+
+В соответствии с дорожной картой срезов [docs/tasks.md](tasks.md), после завершения каркаса (`T-000`) и модуля `schedule` (`T-001`), ближайшими фичами для управляемой разработки являются backend-модули **`auth`** (Блок 1, задание [tasks/T-002.md](../tasks/T-002.md)) и **`trips`** (Блок 2, задание [tasks/T-003.md](../tasks/T-003.md)).
+
+### 10.1. Архитектурный поток модуля `auth` (T-002)
+```mermaid
+flowchart LR
+  REQ[HTTP POST /api/v1/auth/*] --> MW[shared/json_depth limit 32 KiB]
+  MW --> RT[modules/auth/router.py]
+  RT --> VAL[modules/auth/schemas.py: extra=forbid]
+  VAL --> RL[modules/auth/rate_limiter.py: 8 лимитов памяти <= 8 MiB]
+  RL --> SRV[modules/auth/service.py]
+  SRV --> HASH[modules/auth/hasher.py: ThreadPoolExecutor(1) max_queue 10]
+  SRV --> REPO[modules/auth/repository.py: SQL %s]
+  REPO --> DB[(PostgreSQL: users, sessions)]
+  SRV --> RES[Set-Cookie: __Host-tf_sid / JSON response]
+```
+* **Изоляция Argon2id (`НФТ-1`, `НФТ-2`, `НФТ-12`):** вычисление хеша пароля выполняется исключительно в фоновом воркере `ThreadPoolExecutor(max_workers=1)` с семафором на 10 запросов ожидания строго до или вне любых транзакций PostgreSQL. При переполнении очереди возвращается `429 TOO_MANY_REQUESTS`.
+* **In-memory Rate Limiting (`НФТ-3`, `НФТ-4`):** хранение до 10 000 активных ключей со скользящими интервалами и очисткой памяти (<= 8 MiB) без выполнения синхронных SQL-запросов.
+* **Сессии (`ФТ-5`, `ФТ-6`, `ФТ-7`, `НФТ-10a`):** криптографический 256-битный токен в cookie `__Host-tf_sid`, SHA-256 хеш в таблице `sessions`, скользящий таймаут неактивности 12 часов и абсолютный срок жизни 7 суток; регламентная очистка просроченных записей раз в сутки.
+
+### 10.2. Архитектурный поток модуля `trips` (T-003)
+```mermaid
+flowchart LR
+  REQ[HTTP /api/v1/trips/*] --> MW1[shared/auth: require_auth]
+  MW1 --> MW2[shared/csrf: require_csrf для мутаций]
+  MW2 --> RT[modules/trips/router.py]
+  RT --> VAL[modules/trips/schemas.py: extra=forbid]
+  VAL --> SRV[modules/trips/service.py]
+  SRV --> GEO[modules/trips/geo_client.py: Nominatim API вне tx]
+  SRV --> REPO[modules/trips/repository.py: SQL %s]
+  REPO --> DB[(PostgreSQL: trips, trip_members)]
+```
+* **Изоляция геопоиска Nominatim (`НФТ-3`, `НФТ-12`, `НФТ-25`):** вызов внешнего геосервиса `GET /geo/cities` выполняется строго вне транзакций БД с защитой лимитом 10 запр/мин; при тайм-ауте (2 с) сервис возвращает безопасную деградацию без аварийного завершения.
+* **Целостность и каскадность (`БП-1`, `БП-8`, `БП-9`, `ФТ-9`, `ФТ-17`):** проверка лимита 50 поездок владельца (`COUNT(*) WHERE owner_id = %s < 50`) и создание поездки с записью `owner` в `trip_members` выполняются в атомарной транзакции; удаление поездки владельцем каскадно удаляет всех участников, приглашения, активности, места и дни в единой транзакции БД.
+* **OCC версии поездки (`ФТ-14`):** переименование поездки принимает `expectedVersion`, инкрементируя счётчик `version` и возвращая `409 TRIP_VERSION_CONFLICT` при несовпадении.
+
+---
+
 ## Ворота проектирования
 - [x] Все роли `product.md` (Р-1..Р-4) и внешние системы (Nominatim, Overpass, OpenFreeMap, GitHub Actions) присутствуют на схеме контекста.
 - [x] У каждой части системы указаны технология и обоснование; в [ADR-001](adr/001-chasti-sistemy.md)–[ADR-003](adr/003-razvertyvanie.md) зафиксированы отклонённые варианты и цена.
