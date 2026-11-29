@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response
 from starlette.middleware.base import RequestResponseEndpoint
 
+from backend.app.modules.auth.router import router as auth_router
 from backend.app.modules.schedule.router import router as schedule_router
 from backend.app.shared.db import close_pool
 from backend.app.shared.errors import AppError, app_error_response, register_exception_handlers
@@ -41,6 +42,7 @@ def create_app() -> FastAPI:
         response.headers["X-Request-Id"] = request.state.request_id
         return response
 
+    app.include_router(auth_router)
     app.include_router(schedule_router)
 
     @app.get("/health/live")
