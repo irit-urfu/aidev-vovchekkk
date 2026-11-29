@@ -44,12 +44,14 @@ class AppError(Exception):
         code: str,
         message: str,
         extra: Mapping[str, Any] | None = None,
+        headers: Mapping[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.code = code
         self.message = message
         self.extra: dict[str, Any] = dict(extra) if extra is not None else {}
+        self.headers: dict[str, str] = dict(headers) if headers is not None else {}
 
 
 def get_request_id(request: Request) -> str:
@@ -65,6 +67,7 @@ def error_response(
     code: str,
     message: str,
     extra: Mapping[str, Any] | None = None,
+    headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
     body: dict[str, Any] = {
         "error": code,
@@ -73,11 +76,22 @@ def error_response(
     }
     if extra:
         body.update(extra)
-    return JSONResponse(status_code=status_code, content=body)
+    return JSONResponse(
+        status_code=status_code,
+        content=body,
+        headers=dict(headers) if headers is not None else None,
+    )
 
 
 def app_error_response(request: Request, exc: AppError) -> JSONResponse:
-    return error_response(request, exc.status_code, exc.code, exc.message, exc.extra)
+    return error_response(
+        request,
+        exc.status_code,
+        exc.code,
+        exc.message,
+        exc.extra,
+        exc.headers,
+    )
 
 
 def _contains_russian(text: str) -> bool:

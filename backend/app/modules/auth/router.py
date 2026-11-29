@@ -1,42 +1,99 @@
-"""HTTP-роутер модуля `auth` (заглушка красного коммита T-002)."""
+"""HTTP-роутер модуля `auth` (docs/api.md §1)."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
+
+from backend.app.modules.auth import service
+from backend.app.modules.auth.schemas import LoginRequest, RegisterRequest
+from backend.app.shared.auth import SESSION_COOKIE, AuthContext, require_auth
+from backend.app.shared.csrf import CSRF_COOKIE, require_csrf
+from backend.app.shared.errors import AppError
 
 router = APIRouter(tags=["auth"])
 
-_NOT_IMPLEMENTED: dict[str, str] = {
-    "error": "NOT_IMPLEMENTED",
-    "message": "Функциональность ещё не реализована",
-}
+SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60
+_SERVICE_UNAVAILABLE_MESSAGE = "Сервис временно недоступен"
 
 
-def _not_implemented() -> JSONResponse:
-    return JSONResponse(status_code=501, content=_NOT_IMPLEMENTED)
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client is not None else "unknown"
 
 
-@router.post("/api/v1/auth/register", status_code=501)
-def register() -> JSONResponse:
-    return _not_implemented()
+def _set_auth_cookies(response: Response, session_token: str, csrf_token: str) -> None:
+    response.set_cookie(
+        SESSION_COOKIE,
+        session_token,
+        max_age=SESSION_MAX_AGE_SECONDS,
+        httponly=True,
+        secure=True,
+        samesite="lax",
+        path="/",
+    )
+    response.set_cookie(
+        CSRF_COOKIE,
+        csrf_token,
+        max_age=SESSION_MAX_AGE_SECONDS,
+        httponly=False,
+        secure=True,
+        samesite="lax",
+        path="/",
+    )
 
 
-@router.post("/api/v1/auth/login", status_code=501)
-def login() -> JSONResponse:
-    return _not_implemented()
+def _clear_auth_cookies(response: Response) -> None:
+    response.delete_cookie(SESSION_COOKIE, path="/", secure=True)
+    response.delete_cookie(CSRF_COOKIE, path="/", secure=True)
 
 
-@router.post("/api/v1/auth/logout", status_code=501)
-def logout() -> JSONResponse:
-    return _not_implemented()
+@router.post("/api/v1/auth/register", status_code=201)
+def register(
+    payload: RegisterRequest,
+    request: Request,
+    _: None = Depends(require_csrf),
+) -> dict[str, str]:
+    user = service.register(payload, _client_ip(request))
+    return user.model_dump()
 
 
-@router.get("/api/v1/me", status_code=501)
-def me() -> JSONResponse:
-    return _not_implemented()
+@router.post("/api/v1/auth/login")
+def login(
+    payload: LoginRequest,
+    request: Request,
+    _: None = Depends(require_csrf),
+) -> JSONResponse:
+    user, session_token, csrf_token = service.login(payload, _client_ip(request))
+    response = JSONResponse(content={"user": user.model_dump()})
+    _set_auth_cookies(response, session_token, csrf_token)
+    return response
 
 
-@router.get("/health/ready", status_code=501)
-def health_ready() -> JSONResponse:
-    return _not_implemented()
+@router.post("/api/v1/auth/logout")
+def logout(
+    request: Request,
+    _: None = Depends(require_csrf),
+    auth: AuthContext = Depends(require_auth),
+) -> JSONResponse:
+    del auth  # сессия уже проверена зависимостью require_auth
+    session_token = request.cookies.get(SESSION_COOKIE, "")
+    service.logout(session_token)
+    response = JSONResponse(content={"status": "ok"})
+    _clear_auth_cookies(response)
+    return response
+
+
+@router.get("/api/v1/me")
+def me(auth: AuthContext = Depends(require_auth)) -> dict[str, str]:
+    return service.get_profile(auth.user_id).model_dump()
+
+
+@router.get("/health/ready")
+def health_ready() -> dict[str, str]:
+    try:
+        service.ping_database()
+    except Exception:
+        raise AppError(
+            503, "SERVICE_UNAVAILABLE", _SERVICE_UNAVAILABLE_MESSAGE
+        ) from None
+    return {"status": "ok"}
