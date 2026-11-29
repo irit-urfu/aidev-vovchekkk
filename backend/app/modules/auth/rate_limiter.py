@@ -23,7 +23,7 @@ RATE_LIMIT_RULES: Mapping[str, RateLimitRule] = {
     "register_ip": RateLimitRule(limit=3, window_seconds=3600),
     "global_ip": RateLimitRule(limit=120, window_seconds=60),
     "geo_cities_ip": RateLimitRule(limit=10, window_seconds=60),
-    "invites_ip": RateLimitRule(limit=20, window_seconds=86400),
+    "invites_owner": RateLimitRule(limit=20, window_seconds=86400),
     "poi_search_ip": RateLimitRule(limit=2, window_seconds=60),
     "invite_accept_ip": RateLimitRule(limit=30, window_seconds=60),
 }

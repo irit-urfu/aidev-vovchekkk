@@ -66,7 +66,10 @@ def register(payload: RegisterRequest, client_ip: str) -> UserResponse:
                 email=payload.email,
                 password_hash=password_hash,
             )
-    except psycopg_errors.UniqueViolation:
+    except psycopg_errors.UniqueViolation as exc:
+        constraint = exc.diag.constraint_name or ""
+        if "login" in constraint:
+            raise _validation_failed("login", _DUPLICATE_LOGIN_MESSAGE) from None
         raise _validation_failed("email", _DUPLICATE_EMAIL_MESSAGE) from None
 
     return UserResponse(id=str(user_id), login=payload.login, email=payload.email)

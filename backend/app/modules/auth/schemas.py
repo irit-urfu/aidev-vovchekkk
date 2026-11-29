@@ -27,12 +27,14 @@ def normalize_email(value: str) -> str:
     """Обрезает пробелы, приводит к нижнему регистру и проверяет лимиты (ФТ-2)."""
     normalized = value.strip().lower()
     local, separator, domain = normalized.partition("@")
+    domain_labels = domain.split(".")
     if (
         not separator
         or not local
         or not domain
         or not EMAIL_PATTERN.fullmatch(normalized)
         or len(normalized.encode("utf-8")) > MAX_EMAIL_BYTES
+        or any(not label for label in domain_labels)
     ):
         raise ValueError(EMAIL_MESSAGE)
     try:

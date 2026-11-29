@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 
 from backend.app.modules.auth import service
+from backend.app.modules.auth.rate_limiter import get_rate_limiter
 from backend.app.modules.auth.schemas import LoginRequest, RegisterRequest
 from backend.app.shared.auth import SESSION_COOKIE, AuthContext, require_auth
 from backend.app.shared.csrf import CSRF_COOKIE, require_csrf
@@ -19,6 +20,11 @@ _SERVICE_UNAVAILABLE_MESSAGE = "Сервис временно недоступе
 
 def _client_ip(request: Request) -> str:
     return request.client.host if request.client is not None else "unknown"
+
+
+def _rate_limit_global(request: Request) -> None:
+    """Общий лимит 120 запросов/мин на IP (НФТ-3)."""
+    get_rate_limiter().check("global_ip", _client_ip(request))
 
 
 def _set_auth_cookies(response: Response, session_token: str, csrf_token: str) -> None:
@@ -47,7 +53,11 @@ def _clear_auth_cookies(response: Response) -> None:
     response.delete_cookie(CSRF_COOKIE, path="/", secure=True)
 
 
-@router.post("/api/v1/auth/register", status_code=201)
+@router.post(
+    "/api/v1/auth/register",
+    status_code=201,
+    dependencies=[Depends(_rate_limit_global)],
+)
 def register(
     payload: RegisterRequest,
     request: Request,
@@ -57,7 +67,7 @@ def register(
     return user.model_dump()
 
 
-@router.post("/api/v1/auth/login")
+@router.post("/api/v1/auth/login", dependencies=[Depends(_rate_limit_global)])
 def login(
     payload: LoginRequest,
     request: Request,
@@ -69,7 +79,7 @@ def login(
     return response
 
 
-@router.post("/api/v1/auth/logout")
+@router.post("/api/v1/auth/logout", dependencies=[Depends(_rate_limit_global)])
 def logout(
     request: Request,
     _: None = Depends(require_csrf),
@@ -83,7 +93,7 @@ def logout(
     return response
 
 
-@router.get("/api/v1/me")
+@router.get("/api/v1/me", dependencies=[Depends(_rate_limit_global)])
 def me(auth: AuthContext = Depends(require_auth)) -> dict[str, str]:
     return service.get_profile(auth.user_id).model_dump()
 
