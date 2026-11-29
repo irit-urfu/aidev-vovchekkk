@@ -3,3 +3,6 @@ node_modules/
 __pycache__/
 .venv/
 .codeassistant/
+.pytest_cache/ 
+.mypy_cache/ 
+*.egg-info/ 
