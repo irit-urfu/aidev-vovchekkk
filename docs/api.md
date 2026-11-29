@@ -1,6 +1,6 @@
 # Контракт API: TripFlow
 
-Единый договор между фронтендом (SPA) и бэкендом (Node.js) по требованиям [spec.md](spec.md#312-программные-интерфейсы-software-interfaces). Разработчики блоков фронтенда и бэкенда реализуют взаимодействие строго по этому файлу. Самостоятельно менять контракт запрещено (см. [architecture.md](architecture.md#8-правила-команды-разработки)).
+Единый договор между фронтендом (SPA) и бэкендом (Python / FastAPI) по требованиям [spec.md](spec.md#312-программные-интерфейсы-software-interfaces). Разработчики блоков фронтенда и бэкенда реализуют взаимодействие строго по этому файлу. Самостоятельно менять контракт запрещено (см. [architecture.md](architecture.md#8-правила-команды-разработки)).
 
 ---
 
@@ -59,14 +59,14 @@
 | `POST /invites/:inviteId/reject` | ФТ-22, ФТ-19 | Приглашённый | Отклонение приглашения (`rejected`) → `200 OK` | `403`, `404`, `409 INVITE_NOT_PENDING` |
 | `POST /invites/:inviteId/revoke` | ФТ-23, ФТ-19 | Р-3 Владелец | Отзыв отправленного приглашения (`revoked`) → `200 OK` | `403`, `404`, `409 INVITE_NOT_PENDING` |
 
-### Модуль `schedule` (Блок 4)
+### Модуль `schedule` (Блок 4 — целевая фича ДЗ 7)
 | Операция | Закрывает | Доступ | Назначение и ответ | Основные ошибки |
 |---|---|---|---|---|
-| `GET /trips/:id/days/:date` | ФТ-11, ФТ-42, ФТ-45 | Р-3, Р-4 | Состояние дня (`dayVersion`, активности по `sortOrder` с `isOutsideCity`) → `200 OK` | `400` (дата вне поездки), `403`, `404` |
-| `POST /trips/:id/days/:date/activities` | ФТ-29, ФТ-36, ФТ-44 | Р-3, Р-4 | Добавляет активность (`placeId` или `{poiToken}` + `Idempotency-Key`, ленивый `TripDayState`, лимит 100) → `201 Created` | `400 INVALID_POI_TOKEN`, `403`, `409 DAY_ACTIVITY_LIMIT_EXCEEDED` / `DAY_VERSION_CONFLICT` |
-| `PUT /trips/:id/days/:date/activities/reorder` | ФТ-28, БП-5, БП-7 | Р-3, Р-4 | Перестановка `[activityIds]` с `expectedDayVersion` (`SELECT FOR UPDATE`) → `200 OK` (`{dayVersion, activities}`) | `400`, `403`, `409 DAY_VERSION_CONFLICT` |
-| `PATCH /trips/:id/days/:date/activities/:activityId` | ФТ-32, ФТ-43 | Р-3, Р-4 | Обновляет `visitTime` (`"HH:mm"` или `null`) с `expectedDayVersion` без смены `sortOrder` → `200 OK` | `400`, `403`, `404`, `409 DAY_VERSION_CONFLICT` |
-| `DELETE /trips/:id/days/:date/activities/:activityId` | ФТ-30, ФТ-46 | Р-3, Р-4 | Удаляет активность, смыкает `sortOrder`, поднимает `dayVersion` → `200 OK` (`{dayVersion, activities}`) | `403`, `404`, `409 DAY_VERSION_CONFLICT` |
+| `GET /trips/:id/days/:date` | ФТ-11, ФТ-42, ФТ-45, ФТ-49 | Р-3, Р-4 | Состояние дня (`dayVersion`, активности по `sortOrder` с `isOutsideCity`) → `200 OK` | `400 VALIDATION_FAILED` / `DATE_OUT_OF_TRIP_RANGE`, `401`, `403`, `404` |
+| `POST /trips/:id/days/:date/activities` | ФТ-11, ФТ-29, ФТ-36, ФТ-43, ФТ-44, ФТ-49 | Р-3, Р-4 | Добавляет активность (`placeId` или `poiToken`, `expectedDayVersion`, опц./обяз. `Idempotency-Key`, ленивый `TripDayState`, лимит 100) → `201 Created` | `400 VALIDATION_FAILED` / `DATE_OUT_OF_TRIP_RANGE` / `INVALID_POI_TOKEN`, `403`, `404 PLACE_NOT_FOUND`, `409 DAY_ACTIVITY_LIMIT_EXCEEDED` / `DAY_VERSION_CONFLICT` / `IDEMPOTENCY_CONFLICT` |
+| `PUT /trips/:id/days/:date/activities/reorder` | ФТ-28, ФТ-45, БП-5, БП-7 | Р-3, Р-4 | Перестановка `[activityIds]` с `expectedDayVersion` (`SELECT FOR UPDATE`) → `200 OK` (`{tripId, dayDate, dayVersion, activities}`) | `400 VALIDATION_FAILED` / `DATE_OUT_OF_TRIP_RANGE`, `403`, `404`, `409 DAY_VERSION_CONFLICT` |
+| `PATCH /trips/:id/days/:date/activities/:activityId` | ФТ-32, ФТ-43, БП-5, БП-7, БП-10 | Р-3, Р-4 | Обновляет `visitTime` (`"HH:mm"` или `null`) с `expectedDayVersion` без смены `sortOrder` → `200 OK` | `400 VALIDATION_FAILED` / `DATE_OUT_OF_TRIP_RANGE`, `403`, `404`, `409 DAY_VERSION_CONFLICT` |
+| `DELETE /trips/:id/days/:date/activities/:activityId?expectedDayVersion={n}` | ФТ-30, ФТ-46, БП-6, БП-7 | Р-3, Р-4 | Удаляет активность, смыкает `sortOrder`, поднимает `dayVersion` → `200 OK` (`{tripId, dayDate, dayVersion, activities}`) | `400 VALIDATION_FAILED` / `DATE_OUT_OF_TRIP_RANGE`, `403`, `404`, `409 DAY_VERSION_CONFLICT` |
 
 ### Модуль `map-places` (Блок 5)
 | Операция | Закрывает | Доступ | Назначение и ответ | Основные ошибки |
@@ -118,38 +118,150 @@
 ```
 
 ### Перестановка порядка с OCC (`PUT /trips/:id/days/2026-05-16/activities/reorder`)
-Запрос:
-```json
-{
-  "expectedDayVersion": 5,
-  "activityIds": [
-    "act-0002-rome-forum",
-    "act-0001-colosseum",
-    "act-0003-pantheon"
-  ]
-}
-```
-Ответ при успехе `200 OK`: возвращает обновлённый `dayVersion: 6` и массив `activities` с `sortOrder: 1, 2, 3`.
-Ответ при конкурентной правке (М-3, С-2.5) — `409 Conflict`:
-```json
-{
-  "error": "DAY_VERSION_CONFLICT",
-  "message": "План дня был изменён другим участником. Обновите расписание и повторите действие",
-  "currentDayVersion": 6,
-  "requestId": "7a6b5c4d-3333-4000-8000-000000000003"
-}
-```
+См. полный контракт в разделе [2.1](#21-полный-контракт-модуля-schedule-блок-4--целевая-фича-дз-7).
 
-### Добавление места из каталога (`POST /trips/:id/days/2026-05-16/activities`)
-Заголовок: `Idempotency-Key: c9d8e7f6-4444-4000-8000-000000000004`
-Тело (передаётся `poiToken`, полученный из `GET /trips/:id/pois`):
-```json
-{
-  "poiToken": "eyJvc21JZCI6Im5vZGUvMTIzNDUiLC...",
-  "visitTime": "10:00",
-  "expectedDayVersion": 1
-}
-```
+---
+
+## 2.1. Полный контракт модуля `schedule` (Блок 4 — целевая фича ДЗ 7)
+
+### Общие правила модуля `schedule`
+* **Авторизация (НФТ-10, БП-2, БП-4):** все 5 операций требуют валидной сессии `__Host-tf_sid` (`401 UNAUTHORIZED` при отсутствии/истечении). Для указанного `:id` проверяется существование поездки (`404 NOT_FOUND`, если поездки нет) и членство пользователя в `trip_members` с ролью `owner` или `editor` (`403 FORBIDDEN`, если пользователь не состоит в поездке; детали поездки при `403`/`404` не раскрываются).
+* **Защита от CSRF (НФТ-5):** все мутации (`POST`, `PUT`, `PATCH`, `DELETE`) проверяют заголовок `Origin` и совпадение cookie `tf_csrf` с заголовком `X-CSRF-Token` (`403 CSRF_FORBIDDEN`).
+* **Параметр `:date`:** строка `YYYY-MM-DD`, существующая календарная дата (например, `2026-02-30` → `400 VALIDATION_FAILED`) в границах поездки `startDate <= date <= endDate` (иначе `400 DATE_OUT_OF_TRIP_RANGE`).
+* **Формат элемента `ActivityItem`:**
+  ```json
+  {
+    "id": "a1000000-0000-4000-8000-000000000001",
+    "placeId": "p1000000-0000-4000-8000-000000000001",
+    "sortOrder": 1,
+    "visitTime": "10:00",
+    "placeName": "Колизей",
+    "origin": "poi",
+    "lat": 41.8902,
+    "lon": 12.4922,
+    "address": "Рим, Piazza del Colosseo, 1",
+    "isOutsideCity": false
+  }
+  ```
+* **Формат подписанного `poiToken` (`ФТ-36`):** `<base64url(payloadJson)>.<base64url(hmacSha256(payloadB64, POI_HMAC_SECRET))>`, где `payloadJson` содержит `{ osmId, name, lat, lon, address?, isOutsideCity?, iat }`, `iat` — Unix timestamp в секундах, допустимый TTL — не более `86400` с (24 часа) и `iat <= now + 60`. При неверной подписи, формате или истечении TTL возвращается `400 INVALID_POI_TOKEN`.
+
+### 1) `GET /api/v1/trips/:id/days/:date` (`ФТ-11`, `ФТ-42`, `ФТ-45`, `ФТ-49`)
+* **Параметры пути:** `id` (UUID), `date` (`YYYY-MM-DD`).
+* **Поведение:** если строка в `trip_day_states` для `(id, date)` ещё не создавалась, возвращается `dayVersion: 0` и `activities: []` (ленивое создание при чтении НЕ выполняется). Активности всегда упорядочены по `sortOrder ASC`, независимо от `visitTime` (`БП-5`, `ФТ-45`). Разные активности с одинаковыми `lat`/`lon` возвращаются отдельными элементами (`ФТ-49`).
+* **Ответ `200 OK`** (на эталонных данных `design.md` §2.8, день `2026-05-16`):
+  ```json
+  {
+    "tripId": "b1a2c3d4-1111-4000-8000-000000000001",
+    "dayDate": "2026-05-16",
+    "dayVersion": 12,
+    "activities": [
+      {
+        "id": "a1000000-0000-4000-8000-000000000001",
+        "placeId": "p1000000-0000-4000-8000-000000000001",
+        "sortOrder": 1,
+        "visitTime": "10:00",
+        "placeName": "Колизей",
+        "origin": "poi",
+        "lat": 41.8902,
+        "lon": 12.4922,
+        "address": "Рим, Piazza del Colosseo, 1",
+        "isOutsideCity": false
+      },
+      {
+        "id": "a1000000-0000-4000-8000-000000000004",
+        "placeId": "p1000000-0000-4000-8000-000000000004",
+        "sortOrder": 4,
+        "visitTime": null,
+        "placeName": "Отель Artemis",
+        "origin": "custom",
+        "lat": 41.9028,
+        "lon": 12.4964,
+        "address": "Рим, Via Nazionale, 22",
+        "isOutsideCity": true
+      }
+    ]
+  }
+  ```
+* **Ошибки:** `400 VALIDATION_FAILED`, `400 DATE_OUT_OF_TRIP_RANGE`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 NOT_FOUND`.
+
+### 2) `POST /api/v1/trips/:id/days/:date/activities` (`ФТ-11`, `ФТ-29`, `ФТ-36`, `ФТ-43`, `ФТ-44`, `ФТ-49`)
+* **Заголовки:** `Idempotency-Key` (строка 1–128 непустых символов; обязателен при передаче `poiToken`, опционален при передаче `placeId`).
+* **Тело запроса (строгая схема без лишних полей):**
+  * либо `{ "placeId": "<uuid>", "visitTime": "10:00" | null (опц.), "expectedDayVersion": <int >= 0> }`;
+  * либо `{ "poiToken": "<string>", "visitTime": "10:00" | null (опц.), "expectedDayVersion": <int >= 0> }`.
+  * `visitTime`: строка `^([01][0-9]|2[0-3]):[0-5][0-9]$` или `null` (по умолчанию `null`, без конвертации часовых поясов по `ФТ-43` / `БП-10`).
+* **Поведение:**
+  1. Проверка `placeId` XOR `poiToken` и `Idempotency-Key` (при `poiToken` без `Idempotency-Key` → `400 VALIDATION_FAILED`).
+  2. Проверка `poiToken` (вне транзакции БД по НФТ-12).
+  3. Внутри транзакции `withTx`: проверка `idempotency_keys` (при совпадении `request_hash` и `expires_at > NOW()` возвращает сохранённый ответ; при другом `request_hash` → `409 IDEMPOTENCY_CONFLICT`).
+  4. При `expectedDayVersion === 0` и отсутствии строки `trip_day_states` выполняется ленивое создание `INSERT ... VALUES (..., 0) ON CONFLICT DO NOTHING`; затем `SELECT day_version FROM trip_day_states ... FOR UPDATE` (если строки нет при `expectedDayVersion >= 1` → `409 DAY_VERSION_CONFLICT` с `currentDayVersion: 0`).
+  5. При несовпадении `day_version !== expectedDayVersion` → `409 DAY_VERSION_CONFLICT` с `currentDayVersion`.
+  6. Проверка количества активностей дня (`COUNT(*) WHERE trip_id = $1 AND day_date = $2` строго по индексу `idx_activities_trip_day_order`, НФТ-16): если `>= 100` → `409 DAY_ACTIVITY_LIMIT_EXCEEDED` (`"Достигнут максимум: 100 активностей в день"`).
+  7. Для `poiToken`: поиск или вставка в `places` по уникальному `(trip_id, osm_id) WHERE origin = 'poi'`. Для `placeId`: проверка наличия `places` в этой поездке (`404 PLACE_NOT_FOUND`).
+  8. Вставка в `activities` с `sort_order = max + 1` (или `1` для пустого дня), `UPDATE trip_day_states SET day_version = day_version + 1`, сохранение ответа в `idempotency_keys` (если передан заголовок).
+* **Ответ `201 Created`:**
+  ```json
+  {
+    "dayVersion": 1,
+    "activity": {
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "placeId": "p1000000-0000-4000-8000-000000000001",
+      "sortOrder": 1,
+      "visitTime": "10:00",
+      "placeName": "Колизей",
+      "origin": "poi",
+      "lat": 41.8902,
+      "lon": 12.4922,
+      "address": "Рим, Piazza del Colosseo, 1",
+      "isOutsideCity": false
+    }
+  }
+  ```
+* **Ошибки:** `400 VALIDATION_FAILED`, `400 DATE_OUT_OF_TRIP_RANGE`, `400 INVALID_POI_TOKEN`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `403 CSRF_FORBIDDEN`, `404 NOT_FOUND`, `404 PLACE_NOT_FOUND`, `409 DAY_VERSION_CONFLICT`, `409 DAY_ACTIVITY_LIMIT_EXCEEDED`, `409 IDEMPOTENCY_CONFLICT`.
+
+### 3) `PUT /api/v1/trips/:id/days/:date/activities/reorder` (`ФТ-28`, `ФТ-45`, `БП-5`, `БП-7`)
+* **Тело запроса (строгая схема):**
+  ```json
+  {
+    "expectedDayVersion": 5,
+    "activityIds": [
+      "a1000000-0000-4000-8000-000000000002",
+      "a1000000-0000-4000-8000-000000000001",
+      "a1000000-0000-4000-8000-000000000003"
+    ]
+  }
+  ```
+  * `expectedDayVersion`: целое `>= 1`.
+  * `activityIds`: непустой массив уникальных UUID; обязан являться точной перестановкой всех текущих активностей дня `(trip_id, day_date)`. Неполный список, дубликаты или ID из другого дня/поездки отклоняются с `400 VALIDATION_FAILED`.
+* **Ответ `200 OK`:** `{ "tripId", "dayDate", "dayVersion": 6, "activities": [...] }` (с обновлёнными `sortOrder = 1..N`).
+* **Ответ `409 Conflict` (конкурентная правка С-2.5, М-3):**
+  ```json
+  {
+    "error": "DAY_VERSION_CONFLICT",
+    "message": "План дня был изменён другим участником. Обновите расписание и повторите действие",
+    "currentDayVersion": 6,
+    "requestId": "7a6b5c4d-3333-4000-8000-000000000003"
+  }
+  ```
+* **Ошибки:** `400 VALIDATION_FAILED`, `400 DATE_OUT_OF_TRIP_RANGE`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `403 CSRF_FORBIDDEN`, `404 NOT_FOUND`, `409 DAY_VERSION_CONFLICT`.
+
+### 4) `PATCH /api/v1/trips/:id/days/:date/activities/:activityId` (`ФТ-32`, `ФТ-43`, `БП-5`, `БП-7`, `БП-10`)
+* **Тело запроса (строгая схема):**
+  ```json
+  {
+    "expectedDayVersion": 4,
+    "visitTime": "15:30"
+  }
+  ```
+  * `expectedDayVersion`: целое `>= 1`; `visitTime`: строка `HH:mm` или `null` (сброс времени).
+* **Ответ `200 OK`:** `{ "dayVersion": 5, "activity": { ... } }` (`sortOrder` не меняется).
+* **Ошибки:** `400 VALIDATION_FAILED`, `400 DATE_OUT_OF_TRIP_RANGE`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `403 CSRF_FORBIDDEN`, `404 NOT_FOUND` (поездка или активность в этом дне не найдена), `409 DAY_VERSION_CONFLICT`.
+
+### 5) `DELETE /api/v1/trips/:id/days/:date/activities/:activityId?expectedDayVersion={n}` (`ФТ-30`, `ФТ-46`, `БП-6`, `БП-7`)
+* **Query-параметр:** `expectedDayVersion` — обязательное целое число `>= 1`.
+* **Поведение:** удаляет только указанную запись `activities`, смыкает `sort_order` оставшихся активностей дня (`1..N-1`) без разрывов, инкрементирует `day_version`. Запись `places` и активности других дней/времени не изменяются (`БП-6`, `ФТ-46`).
+* **Ответ `200 OK`:** `{ "tripId", "dayDate", "dayVersion": 2, "activities": [...] }`.
+* **Ошибки:** `400 VALIDATION_FAILED`, `400 DATE_OUT_OF_TRIP_RANGE`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `403 CSRF_FORBIDDEN`, `404 NOT_FOUND`, `409 DAY_VERSION_CONFLICT`.
 
 ---
 

@@ -8,7 +8,7 @@
 
 ```mermaid
 flowchart LR
-  G([Р-1 Гость<br/>браузер]) -->|регистрация, вход| TF[TripFlow<br/>Node.js + React SPA]
+  G([Р-1 Гость<br/>браузер]) -->|регистрация, вход| TF[TripFlow<br/>FastAPI + React SPA]
   U([Р-2 / Р-3 Владелец / Р-4 Редактор<br/>браузер]) -->|поездки, приглашения, расписание, места| TF
   TF -->|поиск городов, геокодирование| NOM[(Nominatim API<br/>OpenStreetMap)]
   TF -->|поиск мест по bbox| OVP[(Overpass API<br/>OpenStreetMap)]
@@ -26,21 +26,21 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  B[Браузер<br/>React + TS + MapLibre GL] -->|HTTPS GET / статика SPA| SRV[Монолит Node.js + TS<br/>Render Free, 512 MiB]
+  B[Браузер<br/>React + TS + MapLibre GL] -->|HTTPS GET / статика SPA| SRV[Монолит Python / FastAPI<br/>Render Free, 512 MiB]
   B -->|HTTPS /api/v1/* + Cookies| SRV
-  subgraph SRV[Процесс Node.js: модульный монолит]
+  subgraph SRV[Процесс Python (FastAPI + Uvicorn): модульный монолит]
     MW[Middleware: Логгер, Rate Limiter, CSRF, Сессия]
     MOD[Модули: auth · trips · collaboration · schedule · map-places]
-    WRK[Worker Argon2id + Cron очистки сессий/приглашений]
+    WRK[ThreadPoolExecutor Argon2id + Cron очистки сессий/приглашений]
   end
-  SRV -->|пул pg: ровно 3 соед.| DB[(PostgreSQL<br/>Neon Serverless)]
+  SRV -->|пул psycopg: ровно 3 соед.| DB[(PostgreSQL<br/>Neon Serverless)]
   SRV -->|HTTPS без транзакции БД| GEO[Nominatim / Overpass API]
 ```
 
 | Часть | Что делает | Технология | Почему так |
 |---|---|---|---|
-| **Клиент (SPA)** | экраны `Э-1..Э-9`, состояния ошибок/загрузки, карта, маршрут, локальное время `HH:mm` | React, TypeScript, Vite, MapLibre GL | единый стек с бэкендом; без мобильных клиентов по границе MVP |
-| **Сервер API и раздача SPA** | единый процесс: статика SPA + REST `/api/v1/*`, rate limiter, CSRF, права доступа, OCC | Node.js, TypeScript (`pg`, пул воркеров `worker_threads` для Argon2id) | укладывается в лимит 512 MiB Render Free, общий пул БД и единый origin для `__Host-` cookie ([ADR-001](adr/001-chasti-sistemy.md)) |
+| **Клиент (SPA)** | экраны `Э-1..Э-9`, состояния ошибок/загрузки, карта, маршрут, локальное время `HH:mm` | React, TypeScript, Vite, MapLibre GL | интерактивный UI и векторная карта; без мобильных клиентов по границе MVP |
+| **Сервер API и раздача SPA** | единый процесс: статика SPA + REST `/api/v1/*`, rate limiter, CSRF, права доступа, OCC | Python 3.12, FastAPI, Pydantic v2 (`psycopg_pool`, `ThreadPoolExecutor(1)` для Argon2id) | низкий RSS в лимите 512 MiB Render Free, строгая рантайм-валидация, общий пул БД и единый origin для `__Host-` cookie ([ADR-001](adr/001-chasti-sistemy.md)) |
 | **Хранилище данных** | пользователи, сессии, поездки, участники, приглашения, места, версии дней и активности | PostgreSQL (Neon Serverless) | строгие транзакции, `SELECT FOR UPDATE`, отложенный уникальный индекс `DEFERRABLE` для `ФТ-28` ([ADR-002](adr/002-hranenie-dannyh.md)) |
 | **Фоновая автоматизация** | CI-тесты, суточные зашифрованные дампы БД, проверка свежести копий | GitHub Actions, `pg_dump`, `age` | нулевая стоимость, шифрование резервных копий в рамках квот 280 MiB ([ADR-003](adr/003-razvertyvanie.md)) |
 
@@ -48,16 +48,16 @@ flowchart LR
 
 ## 3. Данные — где и в каком виде
 
-* Подробная логическая (`erDiagram`) и физическая SQL-схема всех 8 таблиц (`users`, `sessions`, `trips`, `trip_members`, `trip_invites`, `places`, `trip_day_states`, `activities`), а также список вычисляемых сущностей словаря — в контракте [`docs/data-model.md`](data-model.md).
+* Подробная логическая (`erDiagram`) и физическая SQL-схема 8 предметных таблиц (`users`, `sessions`, `trips`, `trip_members`, `trip_invites`, `places`, `trip_day_states`, `activities`) и служебной таблицы `idempotency_keys` (`ФТ-36`), а также список вычисляемых сущностей словаря — в контракте [`docs/data-model.md`](data-model.md).
 * Выбор СУБД PostgreSQL, правила ленивого создания `trip_day_states` и условия пересмотра — в [`docs/adr/002-hranenie-dannyh.md`](adr/002-hranenie-dannyh.md).
-* Все запросы к БД выполняются через единый пул `pg` (ровно **3 соединения**, таймауты: `statement_timeout = 3s`, `lock_timeout = 1s`, `connectionTimeoutMillis = 5s`, `idle_in_transaction_session_timeout = 5s`, очередь ожидания ≤ 20 запросов по НФТ-11 и НФТ-13).
+* Все запросы к БД выполняются через единый пул `psycopg_pool` (ровно **3 соединения**, таймауты: `statement_timeout = 3s`, `lock_timeout = 1s`, `connect_timeout = 5s`, `idle_in_transaction_session_timeout = 5s`, очередь ожидания ≤ 20 запросов по НФТ-11 и НФТ-13).
 
 ---
 
 ## 4. Взаимодействие и контракты — как части говорят друг с другом
 
 * Полный перечень из 29 эндпоинтов, форматы запросов, ответов, заголовков (`Origin`, `X-CSRF-Token`, `Idempotency-Key`) и ошибок с текстами из `spec.md` зафиксированы в контракте [`docs/api.md`](api.md).
-* Клиент обращается к бэкенду исключительно по `/api/v1/*`; модули на бэкенде общаются через общие хэлперы `shared/` (`requireAuth`, `requireTripMember`, `verifyPoiToken`) и единую схему PostgreSQL без циклических зависимостей между модулями.
+* Клиент обращается к бэкенду исключительно по `/api/v1/*`; модули на бэкенде общаются через общие зависимости `shared/` (`require_auth`, `require_trip_member`, `verify_poi_token`) и единую схему PostgreSQL без циклических зависимостей между модулями.
 
 ### Главный сценарий `С-1` (создание поездки, поиск и добавление места) и конкурентная правка `С-2.5`
 
@@ -66,7 +66,7 @@ sequenceDiagram
   actor U1 as Участник 1 (Владелец)
   actor U2 as Участник 2 (Редактор)
   participant F as Клиент (SPA)
-  participant A as API (Node.js)
+  participant A as API (FastAPI)
   participant DB as PostgreSQL
   participant EXT as Nominatim / Overpass
 
@@ -106,11 +106,11 @@ sequenceDiagram
 
 | НФТ (`spec.md`) | Архитектурное решение | Как проверим |
 |---|---|---|
-| **НФТ-1, НФТ-2:** Argon2id (`19456 KiB`, `timeCost=2`, `parallelism=1`), 1 воркер, очередь ≤ 10, таймаут 30 с | Вынос хеширования в `worker_threads` (ровно 1 активный воркер) с семафором на 10 ожидающих запросов; 11-й сразу получает `HTTP 429` | модульный тест параметров Argon2id + стресс-тест 15 параллельных логинов ([ПР-НФТ-1](testing.md#пр-нфт-1), [ПР-НФТ-2](testing.md#пр-нфт-2)) |
-| **НФТ-3, НФТ-4:** 8 лимитов частоты запросов, ≤ 8 MiB для 10 000 ключей | In-memory хранилище на базе `Map`/типизированного буфера с фоновым sweep просроченных TTL (без запросов в БД) | интеграционный тест порогов `429 + Retry-After` и замер кучи Node.js при 10 000 ключей |
-| **НФТ-5…НФТ-10:** CSRF Double Submit, строгий CSP без `'unsafe-inline'`, SQL `$1,$2`, TLS/HSTS, валидация payload ≤ 32 KiB/глубина 10, защита от IDOR | Глобальные middleware валидации JSON, заголовков `Origin`/`X-CSRF-Token`, заголовки `helmet`/CSP, параметризация `pg`, проверка членства `trip_members` на всех маршрутах `/trips/:id/*` | SAST-линтер SQL, OWASP ZAP / XSS, API-тесты с подменой UUID (`IDOR`), проверка reject payload > 32 KiB |
+| **НФТ-1, НФТ-2:** Argon2id (`19456 KiB`, `timeCost=2`, `parallelism=1`), 1 воркер, очередь ≤ 10, таймаут 30 с | Вынос хеширования в `ThreadPoolExecutor(max_workers=1)` с семафором на 10 ожидающих запросов; 11-й сразу получает `HTTP 429` | модульный тест параметров Argon2id + стресс-тест 15 параллельных логинов ([ПР-НФТ-1](testing.md#пр-нфт-1), [ПР-НФТ-2](testing.md#пр-нфт-2)) |
+| **НФТ-3, НФТ-4:** 8 лимитов частоты запросов, ≤ 8 MiB для 10 000 ключей | In-memory хранилище на базе компактного словаря/`__slots__` с фоновой очисткой просроченных TTL (без запросов в БД) | интеграционный тест порогов `429 + Retry-After` и замер памяти Python (`tracemalloc`) при 10 000 ключей |
+| **НФТ-5…НФТ-10:** CSRF Double Submit, строгий CSP без `'unsafe-inline'`, SQL `$1,$2` / `%s`, TLS/HSTS, валидация payload ≤ 32 KiB/глубина 10, защита от IDOR | Глобальные middleware валидации JSON, заголовков `Origin`/`X-CSRF-Token`, заголовков CSP, параметризация `psycopg`, проверка членства `trip_members` на всех маршрутах `/trips/:id/*` | SAST-линтер SQL, OWASP ZAP / XSS, API-тесты с подменой UUID (`IDOR`), проверка reject payload > 32 KiB |
 | **НФТ-10a:** очистка истёкших сессий | Внутренний планировщик раз в 24 ч (`DELETE FROM sessions WHERE expires_at < NOW()`) + очистка просроченных приглашений | интеграционный тест с просроченной и активной сессиями |
-| **НФТ-11…НФТ-16:** пул 3 соединения, транзакции < 5 с без HTTP/Argon2id, очередь ≤ 20 (`503`), порог диска 85 % (`507`), без `Seq Scan` по `activities` | Конфигурация `pg.Pool({max: 3})`, сессионные параметры таймаутов БД, кешированная проверка `pg_database_size` раз в 10 мин (блокировка мутаций создания при > 85 %), составные индексы `(trip_id, day_date, sort_order)` | проверка системных представлений БД, тест исчерпания пула (21-й запрос → `503`), симуляция > 85 % диска (`507`), `EXPLAIN ANALYZE` |
+| **НФТ-11…НФТ-16:** пул 3 соединения, транзакции < 5 с без HTTP/Argon2id, очередь ≤ 20 (`503`), порог диска 85 % (`507`), без `Seq Scan` по `activities` | Конфигурация `ConnectionPool(max_size=3)`, сессионные параметры таймаутов БД, кешированная проверка `pg_database_size` раз в 10 мин (блокировка мутаций создания при > 85 %), составные индексы `(trip_id, day_date, sort_order)` | проверка системных представлений БД, тест исчерпания пула (21-й запрос → `503`), симуляция > 85 % диска (`507`), `EXPLAIN ANALYZE` |
 | **НФТ-17…НФТ-19:** p95/p99 API (профиль ≤ 3/6 с, чтение ≤ 4/8 с, мутации ≤ 6/12 с), 10 пользователей 15 мин | Компактные индексированные выборки без `N+1` запросов и тяжёлых ORM | нагрузочный прогон `k6` (3 прогона × 200 замеров + 15-минутный стресс-тест, 0 непредусмотренных `5xx`) |
 | **НФТ-20, НФТ-21:** карта 200 POI + 100 активностей: ≥ 30 FPS, JS Heap ≤ 400 MiB | GeoJSON-слои MapLibre GL с пакетным обновлением источника без пересоздания экземпляра карты | Chrome DevTools Rendering + замер `performance.memory` в Chromium |
 | **НФТ-22…НФТ-25:** RSS ≤ 384 MiB, сохранение данных после сна Render/Neon, `/health/live` (< 50 мс) и `/health/ready` (< 2 с), автономность без геосервисов | Отсутствие локального состояния сессий в RAM, пробы здоровья, ручной ввод координат на фронтенде при отказе Overpass/Nominatim | 60-мин мониторинг RSS, chaos-тест рестарта контейнера и блокировки доменов OSM |
@@ -145,13 +145,13 @@ sequenceDiagram
 ```mermaid
 flowchart LR
   DEV[Разработчики / Ветки блоков] -->|PR -> CI тесты| MAIN[Ветка main]
-  MAIN -->|автодеплой по команде| RND[Render Free<br/>Node.js + сборка SPA]
+  MAIN -->|автодеплой по команде| RND[Render Free<br/>Python FastAPI + сборка SPA]
   RND -->|SSL| NEON[(Neon PostgreSQL<br/>Managed DB)]
   GHA[GitHub Actions Cron 1/сут] -->|pg_dump -> age| ART[(Зашифрованные бэкапы<br/>7 копий, 8 дней)]
 ```
 
-* **Локальное окружение:** `PostgreSQL` (локально или Docker), запуск миграций, затем единый dev-режим (сервер API + Vite dev-server для SPA).
-* **Промышленный стенд:** единый сервис на **Render Free** (Node.js раздаёт собранную статику SPA и обслуживает `/api/v1/*`) + **Neon PostgreSQL** + **GitHub Actions** для CI и резервных копий ([ADR-003](adr/003-razvertyvanie.md)). Выкладка на стенд выполняется только после зелёного CI и по прямой команде человека.
+* **Локальное окружение:** `PostgreSQL` (локально или Docker), запуск миграций, затем единый dev-режим (сервер FastAPI/Uvicorn + Vite dev-server для SPA).
+* **Промышленный стенд:** единый сервис на **Render Free** (Python FastAPI раздаёт собранную статику SPA и обслуживает `/api/v1/*`) + **Neon PostgreSQL** + **GitHub Actions** для CI и резервных копий ([ADR-003](adr/003-razvertyvanie.md)). Выкладка на стенд выполняется только после зелёного CI и по прямой команде человека.
 
 ---
 
@@ -166,17 +166,18 @@ flowchart LR
 ### 8.2. Структура кода в репозитории (куда класть файлы)
 ```text
 db/migrations/                    # SQL-миграции по схеме docs/data-model.md (управляет Архитектор)
+db/migrate.py                     # раннер SQL-миграций через psycopg
 backend/
-  src/
-    shared/                       # пул pg (withTx), JSON-логгер, error-handler, CSRF, rate-limiter,
-                                  # requireAuth, requireTripMember, verifyPoiToken, общие типы
+  app/
+    shared/                       # пул psycopg_pool (with_tx), JSON-логгер, error-handler, CSRF,
+                                  # require_auth, require_trip_member, verify_poi_token, общие типы
     modules/
-      auth/                       # Блок 1 (ФТ-1..ФТ-8, /health/*, worker Argon2id)
+      auth/                       # Блок 1 (ФТ-1..ФТ-8, /health/*, ThreadPool Argon2id)
       trips/                      # Блок 2 (ФТ-9..ФТ-14, ФТ-17, прокси Nominatim)
       collaboration/              # Блок 3 (ФТ-18..ФТ-27, FSM приглашений)
       schedule/                   # Блок 4 (ФТ-28..ФТ-32, ФТ-42..ФТ-46, OCC дней)
-      map-places/                 # Блок 5 (ФТ-35..ФТ-40, прокси Overpass, выпуск poiToken)
-    app.ts / server.ts            # сборка маршрутов модулей и раздача SPA
+      map_places/                 # Блок 5 (ФТ-35..ФТ-40, прокси Overpass, выпуск poiToken)
+    main.py                       # сборка FastAPI-приложения, роутеров модулей и раздача SPA
 frontend/
   src/
     shared/                       # дизайн-токены из design.md, i18n-словари (ru), UI-кит, API-клиент с CSRF
@@ -188,27 +189,28 @@ frontend/
       map-places/                 # Карта Э-5 (MapLibre GL, маршрут дня) и шторка Э-6
     App.tsx                       # подключение маршрутов и панелей экранов Э-1..Э-9
 tests/
-  api/<block>/                    # API и интеграционные тесты блока по docs/testing.md
+  unit/<block>/                   # модульные тесты валидаторов и чистой логики (pytest)
+  api/<block>/                    # API и интеграционные тесты блока по docs/testing.md (pytest + httpx)
   e2e/                            # Playwright E2E, мобильная адаптивность 360 px и axe-core
 ```
 
 ### 8.2a. Межблочные интерфейсы для автономной работы без ожидания других блоков
 Чтобы любой агент мог разрабатывать и тестировать свой блок изолированно:
-* **БД и транзакции:** все блоки используют общую схему `db/migrations/` (`data-model.md`) и общий модуль `shared/db` (`pool` на 3 соединения, хэлпер `withTx`). Внешние таблицы (например, `users` или `places` для Блока 4) в изолированных тестах заполняются тестовыми фикстурами напрямую через SQL.
-* **Общие хэлперы в `backend/src/shared/`:**
-  * `requireAuth`: проверяет `__Host-tf_sid` и кладёт в контекст запроса `{ userId, login }`; в изолированных тестах блока допускается подмена тестовой сессией из `sessions` или стабом контекста.
-  * `requireTripMember(roles?)`: проверяет членство в `trip_members` по `tripId` и `userId` (`owner | editor`), иначе возвращает `403 FORBIDDEN` (НФТ-10).
-  * `verifyPoiToken(token)`: проверяет HMAC-SHA256 и TTL 24 ч, возвращает `{ osmId, name, lat, lon, address }` или бросает `400 INVALID_POI_TOKEN`.
+* **БД и транзакции:** все блоки используют общую схему `db/migrations/` (`data-model.md`) и общий модуль `shared/db` (`ConnectionPool` на 3 соединения, контекст-менеджер `with_tx`). Внешние таблицы (например, `users` или `places` для Блока 4) в изолированных тестах заполняются тестовыми фикстурами напрямую через SQL.
+* **Общие зависимости в `backend/app/shared/`:**
+  * `require_auth`: проверяет `__Host-tf_sid` и возвращает контекст запроса `{ user_id, login }`; в изолированных тестах блока допускается использование тестовой сессии из `sessions` или подмена FastAPI dependency.
+  * `require_trip_member(roles?)`: проверяет членство в `trip_members` по `trip_id` и `user_id` (`owner | editor`), иначе возвращает `403 FORBIDDEN` (НФТ-10).
+  * `verify_poi_token(token)`: проверяет HMAC-SHA256 и TTL 24 ч, возвращает `{ osm_id, name, lat, lon, address, is_outside_city }` или бросает `400 INVALID_POI_TOKEN`.
 * **Фронтенд:** каждый блок экспортирует свои страницы/панели по маршрутам `Э-1..Э-9` (`design.md`) и подключается в `App.tsx`; общие цвета, шрифты (`Lora`, `Onest`, `JetBrains Mono`), тексты (`shared/i18n/ru.ts`) и `apiClient` с `X-CSRF-Token` берутся из `frontend/src/shared/`.
 
 ### 8.3. Архитектурные правила, стиль кода и запреты
-* **Язык, стиль и форматирование:** TypeScript (`strict: true`) на Node.js 20+ (backend) и React + TypeScript (frontend); единые настройки ESLint + Prettier (2 пробела, без неиспользуемых переменных и `any`); формат коммитов: `ФТ-N: что сделано`.
+* **Язык, стиль и форматирование:** Python 3.12 (backend: аннотации типов, проверка `mypy`, PEP 8, без `Any` без необходимости) и React + TypeScript `strict: true` (frontend); формат коммитов: `ФТ-N: что сделано`.
 * **Тесты до кода (TDD):** перед написанием реализации блока должны существовать проверяемые автотесты по соответствующим сценариям `ПР-ФТ-*` из [docs/testing.md](testing.md); запрещено править тесты под ошибки реализации.
 * **Словарь и тексты:** в коде UI и сообщениях об ошибках использовать строго канонические термины (`поездка`, `место`, `приглашение`, `участник`, `владелец`, `редактор`, `день`, `активность`) и дословные тексты из [design.md](design.md) / [spec.md](spec.md). Все тексты интерфейса выносить в `frontend/src/shared/i18n/ru.ts` (НФТ-39).
 * **Код без комментариев-заглушек и «воды»:** код самодокументируемый, чистый, без `TODO`/`FIXME` и хардкода секретов.
 * **Жёсткие запреты (блокируются на ревью):**
   1. Запрещены внешние HTTP-вызовы (Nominatim, Overpass) и вычисления Argon2id внутри транзакций PostgreSQL (НФТ-12).
-  2. Запрещена строковая конкатенация в SQL — только параметризованные запросы `$1, $2` (НФТ-7).
+  2. Запрещена строковая конкатенация и f-строки в SQL — только параметризованные запросы `psycopg` (`%s`) (НФТ-7).
   3. Запрещено выполнять `SELECT COUNT(*) FROM activities` по всей таблице — только локальные выборки по `trip_id` и `day_date` (НФТ-16).
   4. Запрещено реализовывать функции со статусом «отклонено» или «гипотеза» из `spec.md` §1.4 / §3.2.0a (смена дат/города, перенос между днями, чаты, бюджет и др.).
   5. Запрещено хранить ключи, токены и пароли в коде и печатать их в логи.
@@ -233,6 +235,60 @@ tests/
    * Все тесты блока (`tests/api/<block>/` и UI/Playwright проверки) выполнены после финальной правки и зелёные (в PR приложен реальный вывод прогона);
    * Приложен краткий раздел «Сбои и отступления»: возникшие ограничения, что не проверено (например, без моков).
 4. **Интеграция в `main`:** Ревьюер/Интегратор сливает блоки в рекомендуемом порядке зависимостей (`auth` $\to$ `trips` $\to$ `collaboration` $\to$ `schedule` $\to$ `map-places`), после каждого слияния прогоняет полный регрессионный и E2E-пакет, проверяет закрытие чек-листа [nfr-checklist.md](nfr-checklist.md) и передаёт результат Заказчику.
+
+---
+
+## 9. Детализация первой фичи (ДЗ 7): модуль `schedule` (Блок 4)
+
+Для прохождения минимального пайплайна ДЗ 7 выбрана одна изолированная backend-фича — модуль **`schedule`** (Блок 4 из [spec.md](spec.md#320a-статусы-требований-и-разбиение-на-блоки-для-разработки)): расписание дня и конкурентное редактирование с оптимистической блокировкой (OCC).
+
+### 9.1. Область фичи и границы (что входит и что не входит)
+* **Закрываемые ФТ:** `ФТ-28`, `ФТ-29`, `ФТ-30`, `ФТ-32`, `ФТ-42`, `ФТ-43`, `ФТ-44`, `ФТ-45`, `ФТ-46` (с опорой на правило границ дат и ленивого `TripDayState` из `ФТ-11`, проверку `poiToken` + `Idempotency-Key` при добавлении в `ФТ-36`, а также бизнес-правила `БП-5`, `БП-6`, `БП-7`, `БП-8`, `БП-10`).
+* **Что НЕ входит в фичу ДЗ 7:** фронтенд (SPA, MapLibre GL), регистрация/вход и Argon2id (`auth`), создание/список/удаление поездок и Nominatim (`trips`), управление приглашениями (`collaboration`), поиск POI через Overpass API и CRUD мест (`map-places`), деплой, а также отклонённые функции (`ФТ-15`, `ФТ-16`, `ФТ-31`, `ФТ-39`, `ФТ-41`).
+* **Автономность разработки:** по правилу §8.2a в тестах и при запуске модуля таблицы `users`, `sessions`, `trips`, `trip_members` и `places` наполняются SQL-фикстурами через миграции `db/migrations/`, поэтому поднимать остальные 4 модуля или внешние сервисы не требуется.
+
+### 9.2. Стек реализации и проверки фичи
+* **Язык и среда:** Python 3.12 (`pyproject.toml`, строгая проверка типов `mypy`).
+* **HTTP и валидация:** `FastAPI` + `Uvicorn` (контроль размера тела `<= 32 KiB` и глубины вложенности JSON `<= 10` по НФТ-9 в middleware) + `Pydantic v2` (`ConfigDict(extra="forbid")` для строгого отклонения неизвестных полей).
+* **БД:** PostgreSQL 18 + драйвер `psycopg[binary]` (v3) и синхронный пул `psycopg_pool.ConnectionPool` ровно на `max_size=3` соединения с таймаутами НФТ-11 и контекст-менеджером транзакций `with_tx`.
+* **Тестирование:** `pytest` (unit + интеграционные/API тесты) и `fastapi.testclient.TestClient` (`httpx`) с реальным PostgreSQL, включая параллельные гонки через `concurrent.futures.ThreadPoolExecutor`.
+
+### 9.3. Участвующие слои, файлы и поток данных
+
+```mermaid
+flowchart LR
+  REQ[HTTP-запрос /api/v1/trips/:id/days/:date*] --> MW1[shared/json_depth + limit 32 KiB]
+  MW1 --> MW2[shared/auth: require_auth + require_trip_member]
+  MW2 --> MW3[shared/csrf: Double Submit для мутаций]
+  MW3 --> RT[router.py: FastAPI APIRouter]
+  RT --> VAL[schemas.py: Pydantic extra=forbid]
+  VAL --> SRV[service.py: verify_poi_token вне tx, затем with_tx]
+  SRV --> REPO[repository.py: параметризованный SQL psycopg]
+  REPO --> DB[(PostgreSQL: trips, places, trip_day_states, activities, idempotency_keys)]
+```
+
+* **Где находится код фичи и инфраструктуры ДЗ 7:**
+  * `db/migrations/001_init.sql` и `db/migrate.py` — SQL-схема таблиц строго по [`data-model.md`](data-model.md) и раннер миграций (создаются в `T-000`).
+  * `backend/app/shared/` — общий инфраструктурный слой (`config.py`, `db.py`, `errors.py`, `json_depth.py`, `auth.py`, `csrf.py`, `poi_token.py`), создаётся в `T-000`.
+  * `backend/app/modules/schedule/` — код фичи (создаётся в `T-001`):
+    * `schemas.py` — Pydantic-модели параметров, запросов и ответов с валидацией `YYYY-MM-DD`, `HH:mm`, `expectedDayVersion >= 0`;
+    * `repository.py` — чистые параметризованные SQL-запросы к БД (`%s`);
+    * `service.py` — доменная логика дня: проверка границ дат поездки, ленивый `trip_day_states`, проверка `Idempotency-Key`, `SELECT FOR UPDATE`, проверка `expectedDayVersion`, лимит 100 активностей, пересчёт и смыкание `sort_order`, сохранение `visit_time` без сдвига часового пояса;
+    * `router.py` — FastAPI-роутер 5 операций модуля.
+  * `backend/app/main.py` — сборка FastAPI-приложения и подключение роутеров.
+  * `tests/unit/schedule/` и `tests/api/schedule/` — модульные и интеграционные/API-тесты строго по [`testing.md`](testing.md).
+
+### 9.4. Контракты (ссылки без дублирования) и сквозные правила для агента
+* **Контракты:** полные схемы 5 HTTP-операций, заголовки, коды ошибок и форматы ответов — в [`docs/api.md`](api.md#21-полный-контракт-модуля-schedule-блок-4--целевая-фича-дз-7); таблицы, типы, индексы и ограничения целостности — в [`docs/data-model.md`](data-model.md); тестовые сценарии — в [`docs/testing.md`](testing.md); порядок задач — в [`docs/tasks.md`](tasks.md) и [`tasks/T-001.md`](../tasks/T-001.md).
+* **Какие части проекта агенту трогать НЕЛЬЗЯ в рамках `T-001`:**
+  1. Запрещено изменять `docs/api.md`, `docs/data-model.md`, `db/migrations/` без согласования с пользователем (правило §8.1).
+  2. Запрещено создавать или изменять код модулей `auth`, `trips`, `collaboration`, `map_places` и клиентскую часть `frontend/`.
+  3. Запрещено ослаблять проверки или менять ожидания в `tests/` под ошибки реализации (правило §8.3 TDD).
+* **Сквозные технические правила модуля `schedule`:**
+  1. Внутри `with_tx` запрещены внешние HTTP-запросы и криптографическая проверка `verify_poi_token` (она выполняется до открытия транзакции, НФТ-12).
+  2. Проверка числа активностей дня выполняется только с фильтром `WHERE trip_id = %s AND day_date = %s` (индекс `idx_activities_trip_day_order`, НФТ-16).
+  3. `visit_time` обрабатывается как строка `'HH:mm'` (00:00–23:59) или `None` — запрещено преобразовывать её через `datetime` с локальной таймзоной сервера (БП-10).
+  4. Сортировка ответа `GET`/`PUT`/`DELETE` всегда `ORDER BY sort_order ASC`, а не по `visit_time` (БП-5).
 
 ---
 

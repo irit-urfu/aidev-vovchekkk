@@ -1,9 +1,9 @@
-# ADR-003. Развёртывание: Render Free (Node.js + SPA) + Neon PostgreSQL + GitHub Actions (дампы age)
+# ADR-003. Развёртывание: Render Free (Python FastAPI + SPA) + Neon PostgreSQL + GitHub Actions (дампы age)
 
 **Статус:** принято · 28.11.2026 · решил: автор проекта TripFlow
 
 ## Контекст
-- Архитектура определена как единый процесс Node.js, обслуживающий REST API и статику SPA ([ADR-001](001-chasti-sistemy.md)), и управляемая БД PostgreSQL ([ADR-002](002-hranenie-dannyh.md)).
+- Архитектура определена как единый процесс Python (FastAPI / Uvicorn), обслуживающий REST API и статику SPA ([ADR-001](001-chasti-sistemy.md)), и управляемая БД PostgreSQL ([ADR-002](002-hranenie-dannyh.md)).
 - Требования эксплуатации и надёжности в [spec.md](../spec.md):
   - HTTPS с TLS ≥ 1.2 и HSTS (НФТ-8).
   - Работа на бесплатных тарифах с устойчивостью к засыпанию после простоя (Render Free — 15 мин, Neon — 5 мин; НФТ-23).
@@ -13,7 +13,7 @@
 ## Варианты
 | | Вариант | Плюсы | Минусы, цена |
 |---|---|---|---|
-| A | **Render Free (веб-сервис) + Neon Free (PostgreSQL) + GitHub Actions (CI + бэкапы age)** | 0 ₽/мес на старте; автоматический HTTPS/TLS и HSTS; нативная поддержка Node.js; встроенный scale-to-zero в Neon; готовые секреты и артефакты в GitHub Actions | засыпание инстанса и БД после простоя дают задержку первого запроса (допустимо по рискам `vision.md` §7); жёсткий лимит 512 MiB RAM |
+| A | **Render Free (веб-сервис) + Neon Free (PostgreSQL) + GitHub Actions (CI + бэкапы age)** | 0 ₽/мес на старте; автоматический HTTPS/TLS и HSTS; нативная поддержка Python 3.12 (FastAPI/Uvicorn); встроенный scale-to-zero в Neon; готовые секреты и артефакты в GitHub Actions | засыпание инстанса и БД после простоя дают задержку первого запроса (допустимо по рискам `vision.md` §7); жёсткий лимит 512 MiB RAM |
 | B | Собственная виртуальная машина (VPS) + Docker Compose + самостоятельный Nginx/Certbot/PostgreSQL | нет засыпания инстанса, полный контроль над ОС и памятью | платно ежемесячно; нужно самостоятельно администрировать ОС, обновления безопасности, SSL-сертификаты, бэкапы и мониторинг |
 | C | Облачные сервисы Yandex Cloud (Managed PostgreSQL + Serverless Containers) | мощная российская облачная инфраструктура | Managed PostgreSQL платный круглосуточно (нет постоянного бесплатного уровня); избыточно по бюджету и настройке для MVP |
 
