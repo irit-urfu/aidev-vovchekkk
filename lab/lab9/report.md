@@ -93,7 +93,8 @@
 * **Хеш:** `57da7d0` — *«ДЗ 9 (T-010..T-012): тесты trips до реализации (красный коммит)»*.
 * **Команда:** `set PYTHONIOENCODING=utf-8&& .venv\Scripts\python.exe -m pytest tests/unit/trips tests/api/trips -q --no-header`
 * **Код завершения:** `1`. **Результат:** `24 failed` (17 unit + 7 API).
-* **Причина падения:** отсутствие поведения — `NotImplementedError` в заглушках `schemas.py`/`geo_client.py` и `assert 501 == 201/200` на API. Ошибок импорта, синтаксиса и сбора тестов нет.
+* **Причина падения:** отсутствие поведения — `NotImplementedError` в заглушках `schemas.py`/`geo_client.py` и `assert 501 == 201/200/403/409` на API. Ошибок импорта, синтаксиса и сбора тестов нет.
+* **Состав коммита (только тесты + минимальные заглушки, без реализации):** тесты `tests/unit/trips/*`, `tests/api/trips/*` и заглушки модуля — `service.py`/`repository.py` содержат **только docstring**, `schemas.py`/`geo_client.py` бросают `NotImplementedError`, `router.py` возвращает `501` (плюс подключение роутера в `main.py`, +2 строки). Проверяемо: `git diff --stat 57da7d0 38bff1d -- backend` → **+618 строк** (вся реализация появилась в зелёном коммите), а `git diff 57da7d0 38bff1d -- tests` — **пусто** (тесты между красным и зелёным не менялись).
 * **Свидетельство:** [lab/lab9/evidence/pytest_red_trips.txt](evidence/pytest_red_trips.txt).
 
 ### 7.3. Промпт для реализации (зелёный коммит)
@@ -101,6 +102,7 @@
 
 ### 7.4. Зелёный коммит
 * **Хеш:** `38bff1d` — *«ДЗ 9 (T-010..T-012): реализация модуля trips и доказательства зелёного прогона»*.
+* **Состав:** **полная реализация** модуля `trips` (+618 строк в `backend/`: `service.py`, `repository.py`, `router.py`, `schemas.py`, `geo_client.py`) — код появился именно здесь, **после** красного коммита; плюс обновления статусов задач и зелёные свидетельства.
 * **Команда:** `set PYTHONIOENCODING=utf-8&& .venv\Scripts\python.exe -m pytest -q` → **106 passed**, exit `0`.
 * **mypy:** `.venv\Scripts\python.exe -m mypy backend db` → `Success: no issues found in 32 source files`, exit `0`.
 * **Свидетельства:** [pytest_green_trips.txt](evidence/pytest_green_trips.txt), [mypy_green_trips.txt](evidence/mypy_green_trips.txt).
