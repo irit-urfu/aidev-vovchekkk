@@ -51,6 +51,7 @@ def create_trip(user_id: UUID, payload: TripCreateRequest) -> TripCard:
     end = parse_trip_date(payload.end_date)
     trip_id = uuid4()
     with with_tx() as conn:
+        repository.lock_owner(conn, user_id)
         if repository.count_owned_trips(conn, user_id) >= MAX_OWNED_TRIPS:
             raise AppError(409, "TRIP_LIMIT_EXCEEDED", _LIMIT_MESSAGE)
         repository.insert_trip(

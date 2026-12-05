@@ -34,20 +34,22 @@ def _client_ip(request: Request) -> str:
     return request.client.host if request.client is not None else "unknown"
 
 
-def _rate_limit_geo(request: Request) -> None:
-    """Лимит геопоиска 10 запросов/мин на IP (НФТ-3)."""
+def _rate_limit_geo(
+    request: Request,
+    _auth: AuthContext = Depends(require_auth),
+) -> None:
+    """Лимит геопоиска 10 запросов/мин на IP; выполняется после проверки сессии (НФТ-3)."""
+    del _auth
     get_rate_limiter().check(GEO_CITIES_LIMIT_RULE, _client_ip(request))
 
 
 @router.get("/geo/cities")
 def geo_cities(
-    request: Request,
     q: str = Query(...),
     _rate: None = Depends(_rate_limit_geo),
-    _auth: AuthContext = Depends(require_auth),
     geo: GeoClient = Depends(get_geo_client),
 ) -> dict[str, Any]:
-    del request, _rate, _auth
+    del _rate
     return _dump(service.search_cities(q, geo))
 
 

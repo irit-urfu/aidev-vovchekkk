@@ -64,6 +64,8 @@ def _parse_cities(payload: object) -> list[GeoCity]:
             lon = float(lon_raw)
         except (TypeError, ValueError):
             continue
+        if not -90.0 <= lat <= 90.0 or not -180.0 <= lon <= 180.0:
+            continue
         cities.append(GeoCity(name=name.strip(), lat=lat, lon=lon))
     return cities
 

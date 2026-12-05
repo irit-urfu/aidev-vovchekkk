@@ -68,6 +68,11 @@ def count_owned_trips(conn: Connection[Any], owner_id: UUID) -> int:
     return 0 if row is None else int(row[0])
 
 
+def lock_owner(conn: Connection[Any], owner_id: UUID) -> None:
+    """Сериализует создание поездок одного владельца, исключая гонку лимита 50 (БП-8)."""
+    conn.execute("SELECT id FROM users WHERE id = %s FOR UPDATE", (owner_id,))
+
+
 def insert_trip(
     conn: Connection[Any],
     *,
