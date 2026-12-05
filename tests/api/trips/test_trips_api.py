@@ -12,6 +12,8 @@ from psycopg import Connection
 from tests.api.trips.helpers import (
     SeedData,
     auth_cookies,
+    create_idempotency_key,
+    create_trip_invite,
     create_user_with_session,
     csrf_headers,
     trip_child_counts,
@@ -127,8 +129,17 @@ def test_trip_a_04_card_access(client: TestClient, seed: SeedData) -> None:
     url = f"/api/v1/trips/{seed.trip_id}"
     owner = client.get(url, cookies=auth_cookies(seed.owner_token, seed.owner_csrf))
     assert owner.status_code == 200
-    assert owner.json()["role"] == "owner"
-    assert owner.json()["days"] == FOUR_DAYS
+    card = owner.json()
+    assert card["id"] == str(seed.trip_id)
+    assert card["title"] == "Выходные в Риме"
+    assert card["cityName"] == "Rome, Italy"
+    assert card["cityLat"] == 41.8902
+    assert card["cityLon"] == 12.4922
+    assert card["startDate"] == "2026-05-15"
+    assert card["endDate"] == "2026-05-18"
+    assert card["version"] == 1
+    assert card["role"] == "owner"
+    assert card["days"] == FOUR_DAYS
 
     editor = client.get(url, cookies=auth_cookies(seed.editor_token, seed.editor_csrf))
     assert editor.status_code == 200
@@ -178,11 +189,17 @@ def test_trip_a_06_delete_cascade(
     client: TestClient, seed: SeedData, db_conn: Connection[Any]
 ) -> None:
     url = f"/api/v1/trips/{seed.trip_id}"
+    create_trip_invite(
+        db_conn, trip_id=seed.trip_id, inviter_id=seed.owner_id, invitee_id=seed.outsider_id
+    )
+    create_idempotency_key(db_conn, trip_id=seed.trip_id, user_id=seed.owner_id)
     before = trip_child_counts(db_conn, seed.trip_id)
     assert before["members"] >= 2
     assert before["places"] >= 1
     assert before["days"] >= 1
     assert before["activities"] >= 1
+    assert before["invites"] >= 1
+    assert before["idempotency"] >= 1
 
     forbidden = client.delete(
         url,
@@ -204,6 +221,8 @@ def test_trip_a_06_delete_cascade(
         "places": 0,
         "days": 0,
         "activities": 0,
+        "invites": 0,
+        "idempotency": 0,
     }
 
 
