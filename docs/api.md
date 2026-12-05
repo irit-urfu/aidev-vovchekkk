@@ -44,7 +44,7 @@
 | `GET /trips?page={n}` | ФТ-12 | Р-2..Р-4 | Список поездок пользователя (`startDate DESC`, по 20 на страницу) → `200 OK` (`{items, page, total}`) | `401`, `400` |
 | `POST /trips` | ФТ-9, ФТ-10 | Р-2..Р-4 | Создаёт поездку и участника `owner` (1..60 дней, лимит 50) → `201 Created` | `400` (даты/название), `401`, `409 TRIP_LIMIT_EXCEEDED` |
 | `GET /trips/:id` | ФТ-11, ФТ-13 | Р-3, Р-4 | Карточка поездки (город, даты, версия, роль, массив дат) → `200 OK` | `401`, `403 FORBIDDEN`, `404 NOT_FOUND` |
-| `PATCH /trips/:id` | ФТ-14, ФТ-27 | Р-3 Владелец | Переименование поездки с `expectedVersion` (инкремент `version`) → `200 OK` | `400`, `403 FORBIDDEN` (для редактора), `409 VERSION_CONFLICT` |
+| `PATCH /trips/:id` | ФТ-14, ФТ-27 | Р-3 Владелец | Переименование поездки с `expectedVersion` (инкремент `version`) → `200 OK` | `400`, `403 FORBIDDEN` (для редактора), `409 TRIP_VERSION_CONFLICT` |
 | `DELETE /trips/:id` | ФТ-17, ФТ-27, БП-9 | Р-3 Владелец | Каскадное необратимое удаление поездки и связанных записей → `204 No Content` | `403 FORBIDDEN` (для редактора), `404` |
 
 ### Модуль `collaboration` (Блок 3)
@@ -262,6 +262,66 @@
 * **Поведение:** удаляет только указанную запись `activities`, смыкает `sort_order` оставшихся активностей дня (`1..N-1`) без разрывов, инкрементирует `day_version`. Запись `places` и активности других дней/времени не изменяются (`БП-6`, `ФТ-46`).
 * **Ответ `200 OK`:** `{ "tripId", "dayDate", "dayVersion": 2, "activities": [...] }`.
 * **Ошибки:** `400 VALIDATION_FAILED`, `400 DATE_OUT_OF_TRIP_RANGE`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `403 CSRF_FORBIDDEN`, `404 NOT_FOUND`, `409 DAY_VERSION_CONFLICT`.
+
+---
+
+## 2.2. Полный контракт модуля `trips` (Блок 2 — эпик ДЗ 9)
+
+### Общие правила модуля `trips`
+* **Авторизация (НФТ-10, БП-2):** все операции требуют валидной сессии `__Host-tf_sid` (`401 UNAUTHORIZED`). Для операций с `:id` проверяется существование поездки (`404 NOT_FOUND`) и членство пользователя в `trip_members` (`403 FORBIDDEN`). Метаданные (город, даты) задаются только при создании (`БП-1`) и не изменяются.
+* **Защита от CSRF (НФТ-5):** мутации (`POST`, `PATCH`, `DELETE`) проверяют заголовок `Origin` и совпадение cookie `tf_csrf` с `X-CSRF-Token` (`403 CSRF_FORBIDDEN`).
+* **Формат `TripCard` (карточка поездки):**
+  ```json
+  {
+    "id": "b1a2c3d4-1111-4000-8000-000000000001",
+    "title": "Выходные в Риме",
+    "cityName": "Rome, Italy",
+    "cityLat": 41.8902,
+    "cityLon": 12.4922,
+    "startDate": "2026-05-15",
+    "endDate": "2026-05-18",
+    "version": 1,
+    "role": "owner",
+    "days": ["2026-05-15", "2026-05-16", "2026-05-17", "2026-05-18"]
+  }
+  ```
+  `role` — роль текущего пользователя (`owner` | `editor`); `days` — непрерывный список дат `[startDate, endDate]` (`ФТ-11`).
+
+### 1) `POST /api/v1/trips` (`ФТ-9`, `ФТ-10`, `ФТ-11`)
+* **Тело (строгая схема без лишних полей):** `{ "title": 1..100, "cityName": 1..200, "cityLat": -90..90, "cityLon": -180..180, "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD" }`.
+* **Валидация (`БП-1`, `ФТ-10`):** `startDate <= endDate`, длительность 1..60 календарных дней (`(endDate - startDate).days <= 59`), корректная календарная дата (`2026-02-30` → `400 VALIDATION_FAILED`).
+* **Поведение:** в единой транзакции проверка лимита `SELECT COUNT(*) FROM trips WHERE owner_id = $1` (`>= 50` → `409 TRIP_LIMIT_EXCEEDED`), `INSERT INTO trips` (`version = 1`) и `INSERT INTO trip_members (role = 'owner')`.
+* **Ответ `201 Created`:** объект `TripCard` (`role = "owner"`, `days` — сгенерированный массив).
+* **Ошибки:** `400 VALIDATION_FAILED`, `401 UNAUTHORIZED`, `403 CSRF_FORBIDDEN`, `409 TRIP_LIMIT_EXCEEDED`.
+
+### 2) `GET /api/v1/trips?page={n}` (`ФТ-12`)
+* **Query:** `page` — целое `>= 1` (по умолчанию `1`); размер страницы — ровно 20 записей.
+* **Поведение:** поездки, где пользователь является владельцем или принятым участником (`JOIN trip_members`), сортировка строго `start_date DESC` (вторичный ключ — `id`). Приглашения `pending` в список не попадают.
+* **Ответ `200 OK`:** `{ "items": [ { "id", "title", "cityName", "startDate", "endDate", "version", "role" } ], "page": 1, "total": 25 }`.
+* **Ошибки:** `400 VALIDATION_FAILED`, `401 UNAUTHORIZED`.
+
+### 3) `GET /api/v1/trips/:id` (`ФТ-11`, `ФТ-13`)
+* **Ответ `200 OK`:** объект `TripCard` с ролью текущего пользователя и массивом `days`.
+* **Ошибки:** `401 UNAUTHORIZED`, `403 FORBIDDEN` (посторонний, IDOR), `404 NOT_FOUND`.
+
+### 4) `PATCH /api/v1/trips/:id` (`ФТ-14`, `ФТ-27`)
+* **Доступ:** только владелец (`Р-3`); редактор → `403 FORBIDDEN`.
+* **Тело (строгая схема):** `{ "title": 1..100, "expectedVersion": <int >= 1> }`.
+* **Поведение:** `UPDATE trips SET title = $2, version = version + 1 WHERE id = $1 AND version = $3 RETURNING version`; при отсутствии обновлённой строки → `409 TRIP_VERSION_CONFLICT`.
+* **Ответ `200 OK`:** обновлённый объект `TripCard` (`version` инкрементирован).
+* **Ошибки:** `400 VALIDATION_FAILED`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `403 CSRF_FORBIDDEN`, `404 NOT_FOUND`, `409 TRIP_VERSION_CONFLICT`.
+
+### 5) `DELETE /api/v1/trips/:id` (`ФТ-17`, `ФТ-27`, `БП-9`)
+* **Доступ:** только владелец (`Р-3`); редактор → `403 FORBIDDEN`.
+* **Поведение:** в единой транзакции удаление в порядке `activities → trip_day_states → places → idempotency_keys → trip_invites → trip_members → trips` (по [data-model.md](data-model.md) §2 примечание 1). Необратимо.
+* **Ответ `204 No Content`.**
+* **Ошибки:** `401 UNAUTHORIZED`, `403 FORBIDDEN`, `403 CSRF_FORBIDDEN`, `404 NOT_FOUND`.
+
+### 6) `GET /api/v1/geo/cities?q={query}` (`ФТ-9`, `НФТ-3`, `НФТ-12`, `НФТ-25`)
+* **Доступ:** `Р-2..Р-4` (валидная сессия).
+* **Поведение:** прокси-запрос к Nominatim API выполняется **вне транзакции БД** (`НФТ-12`) с таймаутом 2 с; rate limit 10 запросов/мин на IP (`НФТ-3`). При сбое внешнего сервиса — `502 GEO_UNAVAILABLE` (`НФТ-25`).
+* **Ответ `200 OK`:** `{ "items": [ { "name": "Rome, Italy", "lat": 41.8902, "lon": 12.4922 } ] }`.
+* **Ошибки:** `400 VALIDATION_FAILED`, `401 UNAUTHORIZED`, `429 RATE_LIMITED` (заголовок `Retry-After`), `502 GEO_UNAVAILABLE`.
 
 ---
 
