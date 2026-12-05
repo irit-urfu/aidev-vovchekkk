@@ -1,0 +1,921 @@
+ДЗ 8 — Часть 2, пункт 7: красный прогон тестов T-002 (auth) до реализации.
+
+Ветка: lab8
+Тесты: tests/unit/auth (AUTH-U-01..06), tests/api/auth (AUTH-A-01..08)
+Заглушки: endpoint'ы отвечают 501, валидаторы/хешер/лимитер/сервис бросают NotImplementedError.
+
+Команда (из корня репозитория):
+    set PYTHONIOENCODING=utf-8&& .venv\Scripts\python.exe -m pytest tests/unit/auth tests/api/auth -q
+
+Код завершения: 1
+
+Причина падения: отсутствие поведения (NotImplementedError в заглушках и assert 501 == 201/200),
+ошибок импорта и ошибок сбора тестов нет.
+
+Полный вывод:
+
+FFFFFFFFFFFFFFFFFFFFFFFFFFFF.FFFFFFFF                                    [100%]
+================================== FAILURES ===================================
+_ test_auth_u_01_email_normalized_and_valid[User@Example.COM -user@example.com] _
+
+raw = 'User@Example.COM ', expected = 'user@example.com'
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ("User@Example.COM ", "user@example.com"),
+            ("  Traveler@Example.Com  ", "traveler@example.com"),
+            ("a" * 64 + "@example.com", "a" * 64 + "@example.com"),
+        ],
+    )
+    def test_auth_u_01_email_normalized_and_valid(raw: str, expected: str) -> None:
+>       assert _register(email=raw).email == expected
+               ^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\auth\test_auth_validators.py:31: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+_ test_auth_u_01_email_normalized_and_valid[  Traveler@Example.Com  -traveler@example.com] _
+
+raw = '  Traveler@Example.Com  ', expected = 'traveler@example.com'
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ("User@Example.COM ", "user@example.com"),
+            ("  Traveler@Example.Com  ", "traveler@example.com"),
+            ("a" * 64 + "@example.com", "a" * 64 + "@example.com"),
+        ],
+    )
+    def test_auth_u_01_email_normalized_and_valid(raw: str, expected: str) -> None:
+>       assert _register(email=raw).email == expected
+               ^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\auth\test_auth_validators.py:31: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+_ test_auth_u_01_email_normalized_and_valid[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com] _
+
+raw = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com'
+expected = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com'
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ("User@Example.COM ", "user@example.com"),
+            ("  Traveler@Example.Com  ", "traveler@example.com"),
+            ("a" * 64 + "@example.com", "a" * 64 + "@example.com"),
+        ],
+    )
+    def test_auth_u_01_email_normalized_and_valid(raw: str, expected: str) -> None:
+>       assert _register(email=raw).email == expected
+               ^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\auth\test_auth_validators.py:31: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+___________________ test_auth_u_01_email_254_bytes_is_valid ___________________
+
+    def test_auth_u_01_email_254_bytes_is_valid() -> None:
+        local = "a" * 64
+        domain = "d" * 185 + ".com"
+        email = f"{local}@{domain}"
+        assert len(email.encode("utf-8")) == 254
+>       assert _register(email=email).email == email
+               ^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\auth\test_auth_validators.py:39: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+_________________ test_auth_u_01_email_invalid[plainaddress] __________________
+
+email = 'plainaddress'
+
+    @pytest.mark.parametrize(
+        "email",
+        [
+            "plainaddress",
+            "@missinglocal.com",
+            "a" * 65 + "@example.com",
+            "a" * 64 + "@" + "d" * 186 + ".com",  # 255 байт
+        ],
+    )
+    def test_auth_u_01_email_invalid(email: str) -> None:
+        with pytest.raises(ValidationError):
+>           _register(email=email)
+
+tests\unit\auth\test_auth_validators.py:53: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+_______________ test_auth_u_01_email_invalid[@missinglocal.com] _______________
+
+email = '@missinglocal.com'
+
+    @pytest.mark.parametrize(
+        "email",
+        [
+            "plainaddress",
+            "@missinglocal.com",
+            "a" * 65 + "@example.com",
+            "a" * 64 + "@" + "d" * 186 + ".com",  # 255 байт
+        ],
+    )
+    def test_auth_u_01_email_invalid(email: str) -> None:
+        with pytest.raises(ValidationError):
+>           _register(email=email)
+
+tests\unit\auth\test_auth_validators.py:53: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+_ test_auth_u_01_email_invalid[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com] _
+
+email = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com'
+
+    @pytest.mark.parametrize(
+        "email",
+        [
+            "plainaddress",
+            "@missinglocal.com",
+            "a" * 65 + "@example.com",
+            "a" * 64 + "@" + "d" * 186 + ".com",  # 255 байт
+        ],
+    )
+    def test_auth_u_01_email_invalid(email: str) -> None:
+        with pytest.raises(ValidationError):
+>           _register(email=email)
+
+tests\unit\auth\test_auth_validators.py:53: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+____________________ test_auth_u_01_email_invalid[email3] _____________________
+
+email = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@dddddddddddddddddddddddddddddddddddddddddddddddddddd...dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.com'
+
+    @pytest.mark.parametrize(
+        "email",
+        [
+            "plainaddress",
+            "@missinglocal.com",
+            "a" * 65 + "@example.com",
+            "a" * 64 + "@" + "d" * 186 + ".com",  # 255 байт
+        ],
+    )
+    def test_auth_u_01_email_invalid(email: str) -> None:
+        with pytest.raises(ValidationError):
+>           _register(email=email)
+
+tests\unit\auth\test_auth_validators.py:53: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+_____________________ test_auth_u_02_login_valid[alex_99] _____________________
+
+login = 'alex_99'
+
+    @pytest.mark.parametrize("login", ["alex_99", "abc", "a" * 30])
+    def test_auth_u_02_login_valid(login: str) -> None:
+>       assert _register(login=login).login == login
+               ^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\auth\test_auth_validators.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+_______________________ test_auth_u_02_login_valid[abc] _______________________
+
+login = 'abc'
+
+    @pytest.mark.parametrize("login", ["alex_99", "abc", "a" * 30])
+    def test_auth_u_02_login_valid(login: str) -> None:
+>       assert _register(login=login).login == login
+               ^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\auth\test_auth_validators.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+_________ test_auth_u_02_login_valid[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] __________
+
+login = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+
+    @pytest.mark.parametrize("login", ["alex_99", "abc", "a" * 30])
+    def test_auth_u_02_login_valid(login: str) -> None:
+>       assert _register(login=login).login == login
+               ^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\auth\test_auth_validators.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+______________________ test_auth_u_02_login_invalid[ab] _______________________
+
+login = 'ab'
+
+    @pytest.mark.parametrize("login", ["ab", "a" * 31, "alex-99", "alex.99", "алекс_99"])
+    def test_auth_u_02_login_invalid(login: str) -> None:
+        with pytest.raises(ValidationError):
+>           _register(login=login)
+
+tests\unit\auth\test_auth_validators.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+________ test_auth_u_02_login_invalid[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] ________
+
+login = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+
+    @pytest.mark.parametrize("login", ["ab", "a" * 31, "alex-99", "alex.99", "алекс_99"])
+    def test_auth_u_02_login_invalid(login: str) -> None:
+        with pytest.raises(ValidationError):
+>           _register(login=login)
+
+tests\unit\auth\test_auth_validators.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+____________________ test_auth_u_02_login_invalid[alex-99] ____________________
+
+login = 'alex-99'
+
+    @pytest.mark.parametrize("login", ["ab", "a" * 31, "alex-99", "alex.99", "алекс_99"])
+    def test_auth_u_02_login_invalid(login: str) -> None:
+        with pytest.raises(ValidationError):
+>           _register(login=login)
+
+tests\unit\auth\test_auth_validators.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+____________________ test_auth_u_02_login_invalid[alex.99] ____________________
+
+login = 'alex.99'
+
+    @pytest.mark.parametrize("login", ["ab", "a" * 31, "alex-99", "alex.99", "алекс_99"])
+    def test_auth_u_02_login_invalid(login: str) -> None:
+        with pytest.raises(ValidationError):
+>           _register(login=login)
+
+tests\unit\auth\test_auth_validators.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+_______ test_auth_u_02_login_invalid[\u0430\u043b\u0435\u043a\u0441_99] _______
+
+login = 'алекс_99'
+
+    @pytest.mark.parametrize("login", ["ab", "a" * 31, "alex-99", "alex.99", "алекс_99"])
+    def test_auth_u_02_login_invalid(login: str) -> None:
+        with pytest.raises(ValidationError):
+>           _register(login=login)
+
+tests\unit\auth\test_auth_validators.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+_________________ test_auth_u_03_password_valid[PPPPPPPPPPPP] _________________
+
+password = 'PPPPPPPPPPPP'
+
+    @pytest.mark.parametrize(
+        "password",
+        [
+            "P" * 12,
+            "P" * 128,
+            "ПарольСЭмодзи🚀2026!",
+            " Пароль 1234 ",
+        ],
+    )
+    def test_auth_u_03_password_valid(password: str) -> None:
+>       assert _register(password=password).password == password
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\auth\test_auth_validators.py:79: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+__________________ test_auth_u_03_password_valid[password1] ___________________
+
+password = 'PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP'
+
+    @pytest.mark.parametrize(
+        "password",
+        [
+            "P" * 12,
+            "P" * 128,
+            "ПарольСЭмодзи🚀2026!",
+            " Пароль 1234 ",
+        ],
+    )
+    def test_auth_u_03_password_valid(password: str) -> None:
+>       assert _register(password=password).password == password
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\auth\test_auth_validators.py:79: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+_ test_auth_u_03_password_valid[\u041f\u0430\u0440\u043e\u043b\u044c\u0421\u042d\u043c\u043e\u0434\u0437\u0438\U0001f6802026!] _
+
+password = 'ПарольСЭмодзи🚀2026!'
+
+    @pytest.mark.parametrize(
+        "password",
+        [
+            "P" * 12,
+            "P" * 128,
+            "ПарольСЭмодзи🚀2026!",
+            " Пароль 1234 ",
+        ],
+    )
+    def test_auth_u_03_password_valid(password: str) -> None:
+>       assert _register(password=password).password == password
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\auth\test_auth_validators.py:79: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+_ test_auth_u_03_password_valid[ \u041f\u0430\u0440\u043e\u043b\u044c 1234 ] __
+
+password = ' Пароль 1234 '
+
+    @pytest.mark.parametrize(
+        "password",
+        [
+            "P" * 12,
+            "P" * 128,
+            "ПарольСЭмодзи🚀2026!",
+            " Пароль 1234 ",
+        ],
+    )
+    def test_auth_u_03_password_valid(password: str) -> None:
+>       assert _register(password=password).password == password
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\auth\test_auth_validators.py:79: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+_____________ test_auth_u_03_password_length_invalid[PPPPPPPPPPP] _____________
+
+password = 'PPPPPPPPPPP'
+
+    @pytest.mark.parametrize("password", ["P" * 11, "P" * 129])
+    def test_auth_u_03_password_length_invalid(password: str) -> None:
+        with pytest.raises(ValidationError):
+>           _register(password=password)
+
+tests\unit\auth\test_auth_validators.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+______________ test_auth_u_03_password_length_invalid[password1] ______________
+
+password = 'PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP'
+
+    @pytest.mark.parametrize("password", ["P" * 11, "P" * 129])
+    def test_auth_u_03_password_length_invalid(password: str) -> None:
+        with pytest.raises(ValidationError):
+>           _register(password=password)
+
+tests\unit\auth\test_auth_validators.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+_________________ test_auth_u_03_password_equal_login_invalid _________________
+
+    def test_auth_u_03_password_equal_login_invalid() -> None:
+        with pytest.raises(ValidationError):
+>           _register(login="alex_99", password="alex_99")
+
+tests\unit\auth\test_auth_validators.py:90: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\auth\test_auth_validators.py:18: in _register
+    return RegisterRequest(**data)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+backend\app\modules\auth\schemas.py:24: in _validate_email
+    _not_implemented()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _not_implemented() -> None:
+>       raise NotImplementedError("Валидация модуля auth ещё не реализована")
+E       NotImplementedError: Валидация модуля auth ещё не реализована
+
+backend\app\modules\auth\schemas.py:9: NotImplementedError
+_____________________ test_auth_u_04_argon2id_parameters ______________________
+
+    def test_auth_u_04_argon2id_parameters() -> None:
+        hasher = PasswordHasher()
+>       digest = hasher.hash_password(PASSWORD)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\auth\test_hasher.py:16: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <backend.app.modules.auth.hasher.PasswordHasher object at 0x000001E545132AB0>
+password = 'SuperSecretPassword123'
+
+    def hash_password(self, password: str) -> str:
+>       raise NotImplementedError("Хеширование Argon2id ещё не реализовано")
+E       NotImplementedError: Хеширование Argon2id ещё не реализовано
+
+backend\app\modules\auth\hasher.py:19: NotImplementedError
+____________________ test_auth_u_05_worker_queue_overflow _____________________
+
+    def test_auth_u_05_worker_queue_overflow() -> None:
+        hasher = PasswordHasher()
+        started = threading.Event()
+        release = threading.Event()
+    
+        def blocking() -> str:
+            started.set()
+            assert release.wait(10)
+            return "blocking"
+    
+>       first = hasher.submit(blocking)
+                ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\auth\test_hasher.py:33: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <backend.app.modules.auth.hasher.PasswordHasher object at 0x000001E545133B90>
+task = <function test_auth_u_05_worker_queue_overflow.<locals>.blocking at 0x000001E54511D080>
+
+    def submit(self, task: Callable[[], T]) -> Future[T]:
+>       raise NotImplementedError("Очередь воркера Argon2id ещё не реализована")
+E       NotImplementedError: Очередь воркера Argon2id ещё не реализована
+
+backend\app\modules\auth\hasher.py:16: NotImplementedError
+________________ test_auth_u_06_blocks_and_returns_retry_after ________________
+
+    def test_auth_u_06_blocks_and_returns_retry_after() -> None:
+        limiter = RateLimiter({"login": RateLimitRule(limit=5, window_seconds=900)})
+        for _ in range(5):
+>           limiter.check("login", "user:1", now=1000.0)
+
+tests\unit\auth\test_rate_limiter.py:19: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <backend.app.modules.auth.rate_limiter.RateLimiter object at 0x000001E545133650>
+rule_name = 'login', key = 'user:1', now = 1000.0
+
+    def check(self, rule_name: str, key: str, now: float | None = None) -> None:
+>       raise NotImplementedError("Rate limiter ещё не реализован")
+E       NotImplementedError: Rate limiter ещё не реализован
+
+backend\app\modules\auth\rate_limiter.py:32: NotImplementedError
+________________________ test_auth_u_06_isolated_keys _________________________
+
+    def test_auth_u_06_isolated_keys() -> None:
+        limiter = RateLimiter({"login": RateLimitRule(limit=1, window_seconds=60)})
+>       limiter.check("login", "user:1", now=1000.0)
+
+tests\unit\auth\test_rate_limiter.py:33: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <backend.app.modules.auth.rate_limiter.RateLimiter object at 0x000001E545131910>
+rule_name = 'login', key = 'user:1', now = 1000.0
+
+    def check(self, rule_name: str, key: str, now: float | None = None) -> None:
+>       raise NotImplementedError("Rate limiter ещё не реализован")
+E       NotImplementedError: Rate limiter ещё не реализован
+
+backend\app\modules\auth\rate_limiter.py:32: NotImplementedError
+______________________ test_auth_u_06_memory_under_8_mib ______________________
+
+    def test_auth_u_06_memory_under_8_mib() -> None:
+        limiter = RateLimiter({"global": RateLimitRule(limit=120, window_seconds=60)})
+        tracemalloc.start()
+        try:
+            base, _ = tracemalloc.get_traced_memory()
+            for index in range(10_000):
+>               limiter.check("global", f"ip:{index}", now=1000.0)
+
+tests\unit\auth\test_rate_limiter.py:46: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <backend.app.modules.auth.rate_limiter.RateLimiter object at 0x000001E545131BE0>
+rule_name = 'global', key = 'ip:0', now = 1000.0
+
+    def check(self, rule_name: str, key: str, now: float | None = None) -> None:
+>       raise NotImplementedError("Rate limiter ещё не реализован")
+E       NotImplementedError: Rate limiter ещё не реализован
+
+backend\app\modules\auth\rate_limiter.py:32: NotImplementedError
+___________ test_auth_a_01_register_creates_user_without_autologin ____________
+
+client = <starlette.testclient.TestClient object at 0x000001E545144A70>
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x1e54506d580>
+
+    def test_auth_a_01_register_creates_user_without_autologin(
+        client: TestClient, db_conn: Connection[Any]
+    ) -> None:
+        response = register(client)
+>       assert response.status_code == 201
+E       assert 501 == 201
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\auth\test_auth_api.py:40: AssertionError
+______________ test_auth_a_02_rejects_duplicate_email_and_login _______________
+
+client = <starlette.testclient.TestClient object at 0x000001E545147320>
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x1e545145520>
+
+    def test_auth_a_02_rejects_duplicate_email_and_login(
+        client: TestClient, db_conn: Connection[Any]
+    ) -> None:
+>       assert register(client).status_code == 201
+E       assert 501 == 201
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+E        +    where <Response [501 Not Implemented]> = register(<starlette.testclient.TestClient object at 0x000001E545147320>)
+
+tests\api\auth\test_auth_api.py:64: AssertionError
+_____________ test_auth_a_03_login_sets_cookie_and_uniform_error ______________
+
+client = <starlette.testclient.TestClient object at 0x000001E545167290>
+
+    def test_auth_a_03_login_sets_cookie_and_uniform_error(client: TestClient) -> None:
+>       assert register(client).status_code == 201
+E       assert 501 == 201
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+E        +    where <Response [501 Not Implemented]> = register(<starlette.testclient.TestClient object at 0x000001E545167290>)
+
+tests\api\auth\test_auth_api.py:88: AssertionError
+_______________________ test_auth_a_04_session_timeouts _______________________
+
+client = <starlette.testclient.TestClient object at 0x000001E54518F290>
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x1e54518df40>
+
+    def test_auth_a_04_session_timeouts(
+        client: TestClient, db_conn: Connection[Any]
+    ) -> None:
+>       assert register(client).status_code == 201
+E       assert 501 == 201
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+E        +    where <Response [501 Not Implemented]> = register(<starlette.testclient.TestClient object at 0x000001E54518F290>)
+
+tests\api\auth\test_auth_api.py:120: AssertionError
+_____________________ test_auth_a_05_logout_clears_cookie _____________________
+
+client = <starlette.testclient.TestClient object at 0x000001E5455C9820>
+
+    def test_auth_a_05_logout_clears_cookie(client: TestClient) -> None:
+>       assert register(client).status_code == 201
+E       assert 501 == 201
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+E        +    where <Response [501 Not Implemented]> = register(<starlette.testclient.TestClient object at 0x000001E5455C9820>)
+
+tests\api\auth\test_auth_api.py:157: AssertionError
+______________________ test_auth_a_06_profile_isolation _______________________
+
+client = <starlette.testclient.TestClient object at 0x000001E54518D3A0>
+
+    def test_auth_a_06_profile_isolation(client: TestClient) -> None:
+        first = register(client, email="a@test.com", login="user_a")
+        second = register(client, email="b@test.com", login="user_b")
+>       assert first.status_code == 201
+E       assert 501 == 201
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\auth\test_auth_api.py:181: AssertionError
+____________________ test_auth_a_07_purge_expired_sessions ____________________
+
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x1e545166330>
+
+    def test_auth_a_07_purge_expired_sessions(db_conn: Connection[Any]) -> None:
+        user_id = create_user(db_conn, login="active_user", email="active@example.com")
+        active_token = "active-token-00000000000000000000001"
+        expired_token = "expired-token-0000000000000000000002"
+        idle_token = "idle-token-000000000000000000000003"
+    
+        create_session(db_conn, user_id=user_id, token=active_token)
+        create_session(
+            db_conn,
+            user_id=user_id,
+            token=expired_token,
+            expires_at=datetime.now(timezone.utc) - timedelta(minutes=1),
+        )
+        create_session(db_conn, user_id=user_id, token=idle_token)
+        db_conn.execute(
+            "UPDATE sessions SET last_activity_at = NOW() - INTERVAL '13 hours' "
+            "WHERE token_hash = %s",
+            (_token_hash(idle_token),),
+        )
+    
+>       removed = service.purge_expired_sessions()
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\api\auth\test_auth_api.py:214: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def purge_expired_sessions() -> int:
+>       raise NotImplementedError("Очистка сессий ещё не реализована")
+E       NotImplementedError: Очистка сессий ещё не реализована
+
+backend\app\modules\auth\service.py:28: NotImplementedError
+________________________ test_auth_a_08_health_probes _________________________
+
+client = <starlette.testclient.TestClient object at 0x000001E544FEA390>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001E545167D70>
+
+    def test_auth_a_08_health_probes(
+        client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        client.get("/health/live")
+        timings: list[float] = []
+        for _ in range(3):
+            started = time.perf_counter()
+            live = client.get("/health/live")
+            timings.append(time.perf_counter() - started)
+    
+        assert live.status_code == 200
+        assert live.json() == {"status": "ok"}
+        assert min(timings) < 0.05
+    
+        ready = client.get("/health/ready")
+>       assert ready.status_code == 200
+E       assert 501 == 200
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\auth\test_auth_api.py:237: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  d:\Git\aidev-vovchekkk\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/api/auth/test_auth_api.py::test_auth_a_01_register_creates_user_without_autologin
+tests/api/auth/test_auth_api.py::test_auth_a_02_rejects_duplicate_email_and_login
+tests/api/auth/test_auth_api.py::test_auth_a_03_login_sets_cookie_and_uniform_error
+tests/api/auth/test_auth_api.py::test_auth_a_04_session_timeouts
+tests/api/auth/test_auth_api.py::test_auth_a_05_logout_clears_cookie
+tests/api/auth/test_auth_api.py::test_auth_a_06_profile_isolation
+tests/api/auth/test_auth_api.py::test_auth_a_06_profile_isolation
+  d:\Git\aidev-vovchekkk\.venv\Lib\site-packages\starlette\testclient.py:518: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_01_email_normalized_and_valid[User@Example.COM -user@example.com]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_01_email_normalized_and_valid[  Traveler@Example.Com  -traveler@example.com]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_01_email_normalized_and_valid[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_01_email_254_bytes_is_valid
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_01_email_invalid[plainaddress]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_01_email_invalid[@missinglocal.com]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_01_email_invalid[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_01_email_invalid[email3]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_02_login_valid[alex_99]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_02_login_valid[abc]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_02_login_valid[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_02_login_invalid[ab]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_02_login_invalid[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_02_login_invalid[alex-99]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_02_login_invalid[alex.99]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_02_login_invalid[\u0430\u043b\u0435\u043a\u0441_99]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_03_password_valid[PPPPPPPPPPPP]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_03_password_valid[password1]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_03_password_valid[\u041f\u0430\u0440\u043e\u043b\u044c\u0421\u042d\u043c\u043e\u0434\u0437\u0438\U0001f6802026!]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_03_password_valid[ \u041f\u0430\u0440\u043e\u043b\u044c 1234 ]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_03_password_length_invalid[PPPPPPPPPPP]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_03_password_length_invalid[password1]
+FAILED tests/unit/auth/test_auth_validators.py::test_auth_u_03_password_equal_login_invalid
+FAILED tests/unit/auth/test_hasher.py::test_auth_u_04_argon2id_parameters - N...
+FAILED tests/unit/auth/test_hasher.py::test_auth_u_05_worker_queue_overflow
+FAILED tests/unit/auth/test_rate_limiter.py::test_auth_u_06_blocks_and_returns_retry_after
+FAILED tests/unit/auth/test_rate_limiter.py::test_auth_u_06_isolated_keys - N...
+FAILED tests/unit/auth/test_rate_limiter.py::test_auth_u_06_memory_under_8_mib
+FAILED tests/api/auth/test_auth_api.py::test_auth_a_01_register_creates_user_without_autologin
+FAILED tests/api/auth/test_auth_api.py::test_auth_a_02_rejects_duplicate_email_and_login
+FAILED tests/api/auth/test_auth_api.py::test_auth_a_03_login_sets_cookie_and_uniform_error
+FAILED tests/api/auth/test_auth_api.py::test_auth_a_04_session_timeouts - ass...
+FAILED tests/api/auth/test_auth_api.py::test_auth_a_05_logout_clears_cookie
+FAILED tests/api/auth/test_auth_api.py::test_auth_a_06_profile_isolation - as...
+FAILED tests/api/auth/test_auth_api.py::test_auth_a_07_purge_expired_sessions
+FAILED tests/api/auth/test_auth_api.py::test_auth_a_08_health_probes - assert...
+36 failed, 1 passed, 8 warnings in 6.27s
