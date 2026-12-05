@@ -10,6 +10,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 
 from backend.app.modules.auth.router import router as auth_router
 from backend.app.modules.schedule.router import router as schedule_router
+from backend.app.modules.trips.router import router as trips_router
 from backend.app.shared.db import close_pool
 from backend.app.shared.errors import AppError, app_error_response, register_exception_handlers
 from backend.app.shared.json_depth import check_body_size, check_json_depth
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
 
     app.include_router(auth_router)
     app.include_router(schedule_router)
+    app.include_router(trips_router)
 
     @app.get("/health/live")
     def health_live() -> dict[str, str]:
