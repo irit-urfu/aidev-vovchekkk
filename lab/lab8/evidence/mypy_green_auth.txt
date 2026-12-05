@@ -1,0 +1,10 @@
+ДЗ 8 — Часть 2: проверка типов после реализации T-002 (auth).
+
+Команда (из корня репозитория):
+    .venv\Scripts\python.exe -m mypy backend db
+
+Код завершения: 0
+
+Полный вывод:
+
+Success: no issues found in 26 source files
