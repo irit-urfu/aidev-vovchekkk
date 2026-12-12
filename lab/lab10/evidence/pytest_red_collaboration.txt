@@ -1,0 +1,649 @@
+FFFFFFF.FFFFFF.FFF.F.FFFFFFFFFFF.FF                                      [100%]
+================================== FAILURES ===================================
+_________________________ test_capacity_within_limit __________________________
+
+    def test_capacity_within_limit() -> None:
+        """Формула `1 + M + P <= 20` допускает заполнение ровно до 20."""
+>       check_capacity(member_count=11, pending_count=6)
+
+tests\unit\collaboration\test_invite_fsm.py:18: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+member_count = 11, pending_count = 6
+
+    def check_capacity(member_count: int, pending_count: int) -> None:
+        """Проверяет формулу вместимости `1 + M + P <= 20` (ФТ-18, БП-3)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\collaboration\schemas.py:18: NotImplementedError
+___________________________ test_capacity_exceeded ____________________________
+
+    def test_capacity_exceeded() -> None:
+        """При сумме > 20 выбрасывается 409 MEMBER_LIMIT_EXCEEDED."""
+        with pytest.raises(AppError) as exc:
+>           check_capacity(member_count=11, pending_count=10)
+
+tests\unit\collaboration\test_invite_fsm.py:25: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+member_count = 11, pending_count = 10
+
+    def check_capacity(member_count: int, pending_count: int) -> None:
+        """Проверяет формулу вместимости `1 + M + P <= 20` (ФТ-18, БП-3)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\collaboration\schemas.py:18: NotImplementedError
+_____________________ test_ensure_pending_allows_pending ______________________
+
+    def test_ensure_pending_allows_pending() -> None:
+>       ensure_pending("pending")
+
+tests\unit\collaboration\test_invite_fsm.py:31: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+status = 'pending'
+
+    def ensure_pending(status: str) -> None:
+        """Проверяет, что приглашение в статусе `pending` (FSM, ФТ-19)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\collaboration\schemas.py:23: NotImplementedError
+_____________ test_ensure_pending_rejects_final_states[accepted] ______________
+
+status = 'accepted'
+
+    @pytest.mark.parametrize("status", ["accepted", "rejected", "revoked", "expired"])
+    def test_ensure_pending_rejects_final_states(status: str) -> None:
+        """FSM: из финального статуса переход невозможен (ФТ-19)."""
+        with pytest.raises(AppError) as exc:
+>           ensure_pending(status)
+
+tests\unit\collaboration\test_invite_fsm.py:38: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+status = 'accepted'
+
+    def ensure_pending(status: str) -> None:
+        """Проверяет, что приглашение в статусе `pending` (FSM, ФТ-19)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\collaboration\schemas.py:23: NotImplementedError
+_____________ test_ensure_pending_rejects_final_states[rejected] ______________
+
+status = 'rejected'
+
+    @pytest.mark.parametrize("status", ["accepted", "rejected", "revoked", "expired"])
+    def test_ensure_pending_rejects_final_states(status: str) -> None:
+        """FSM: из финального статуса переход невозможен (ФТ-19)."""
+        with pytest.raises(AppError) as exc:
+>           ensure_pending(status)
+
+tests\unit\collaboration\test_invite_fsm.py:38: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+status = 'rejected'
+
+    def ensure_pending(status: str) -> None:
+        """Проверяет, что приглашение в статусе `pending` (FSM, ФТ-19)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\collaboration\schemas.py:23: NotImplementedError
+______________ test_ensure_pending_rejects_final_states[revoked] ______________
+
+status = 'revoked'
+
+    @pytest.mark.parametrize("status", ["accepted", "rejected", "revoked", "expired"])
+    def test_ensure_pending_rejects_final_states(status: str) -> None:
+        """FSM: из финального статуса переход невозможен (ФТ-19)."""
+        with pytest.raises(AppError) as exc:
+>           ensure_pending(status)
+
+tests\unit\collaboration\test_invite_fsm.py:38: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+status = 'revoked'
+
+    def ensure_pending(status: str) -> None:
+        """Проверяет, что приглашение в статусе `pending` (FSM, ФТ-19)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\collaboration\schemas.py:23: NotImplementedError
+______________ test_ensure_pending_rejects_final_states[expired] ______________
+
+status = 'expired'
+
+    @pytest.mark.parametrize("status", ["accepted", "rejected", "revoked", "expired"])
+    def test_ensure_pending_rejects_final_states(status: str) -> None:
+        """FSM: из финального статуса переход невозможен (ФТ-19)."""
+        with pytest.raises(AppError) as exc:
+>           ensure_pending(status)
+
+tests\unit\collaboration\test_invite_fsm.py:38: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+status = 'expired'
+
+    def ensure_pending(status: str) -> None:
+        """Проверяет, что приглашение в статусе `pending` (FSM, ФТ-19)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\collaboration\schemas.py:23: NotImplementedError
+_________________________ test_create_invite_success __________________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDEF27230>
+seed = SeedData(owner_id=UUID('167c52cf-3196-4b24-b59b-6e1f164ca74f'), editor_id=UUID('141b451f-ce0f-43c9-9f54-e55265c5d97e')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('154261bc-54fb-491d-86ca-20bef83743d4'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x24fdef27fb0>
+
+    def test_create_invite_success(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        resp = _invite(client, seed, "petya")
+>       assert resp.status_code == 201, resp.text
+E       AssertionError: {"error":"NOT_IMPLEMENTED","message":"Модуль совместной работы ещё не реализован","requestId":"9322e8f1-a24b-4efa-9b03-8c39b1d16d99"}
+E       assert 501 == 201
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:42: AssertionError
+______________________ test_create_invite_unknown_login _______________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDEF26180>
+seed = SeedData(owner_id=UUID('c7581c13-eb5b-41fa-a955-5f0308938a8f'), editor_id=UUID('3730255c-509b-4fe0-92e8-9db662bfd819')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('8705747f-a26e-4df7-be65-fbfe0c2b29d1'))
+
+    def test_create_invite_unknown_login(client: TestClient, seed: SeedData) -> None:
+        resp = _invite(client, seed, "ghost")
+>       assert resp.status_code == 404
+E       assert 501 == 404
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:52: AssertionError
+______________________ test_create_invite_self_forbidden ______________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF30E570>
+seed = SeedData(owner_id=UUID('d3993db7-46e6-418d-aaa5-cd2d19552c67'), editor_id=UUID('2276e742-f4ad-48c2-a57e-d38680782923')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('c312887d-f5fe-4a59-87ba-251485b412ac'))
+
+    def test_create_invite_self_forbidden(client: TestClient, seed: SeedData) -> None:
+        resp = _invite(client, seed, "vovchekkk")
+>       assert resp.status_code == 400
+E       assert 501 == 400
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:58: AssertionError
+_____________________ test_create_invite_existing_member ______________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF36D970>
+seed = SeedData(owner_id=UUID('97ce20a8-08ce-44e0-ad17-40e5eb1f3b80'), editor_id=UUID('54201503-15f0-4600-983e-98fa0a667c0f')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('f3e22074-e6c6-433e-862e-5ac7e283dbe6'))
+
+    def test_create_invite_existing_member(client: TestClient, seed: SeedData) -> None:
+        resp = _invite(client, seed, "masha")
+>       assert resp.status_code == 409
+E       assert 501 == 409
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:63: AssertionError
+____________________ test_create_invite_pending_duplicate _____________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF3A5970>
+seed = SeedData(owner_id=UUID('6e621839-c4be-406c-8a57-bea1a076687f'), editor_id=UUID('50da2779-9e6f-442d-b74d-03513b60e034')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('9cc4a718-aba5-491a-a5e0-dfc83f7c0e43'))
+
+    def test_create_invite_pending_duplicate(client: TestClient, seed: SeedData) -> None:
+>       assert _invite(client, seed, "petya").status_code == 201
+E       AssertionError: assert 501 == 201
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+E        +    where <Response [501 Not Implemented]> = _invite(<starlette.testclient.TestClient object at 0x0000024FDF3A5970>, SeedData(owner_id=UUID('6e621839-c4be-406c-8a57-bea1a076687f'), editor_id=UUID('50da2779-9e6f-442d-b74d-03513b60e034')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('9cc4a718-aba5-491a-a5e0-dfc83f7c0e43')), 'petya')
+
+tests\api\collaboration\test_collaboration_api.py:68: AssertionError
+____________________ test_create_invite_capacity_exceeded _____________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF37E180>
+seed = SeedData(owner_id=UUID('3285a0d5-1eff-4409-95cc-7ba2bd8bad98'), editor_id=UUID('eb79cb6d-2290-4bdd-8d56-9a4b997d33b5')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('9cc3c3d3-7564-49bf-8282-c7a1cf164ddb'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x24fdf37ddc0>
+
+    def test_create_invite_capacity_exceeded(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        # owner + editor (2) + 18 pending = 20 -> следующий инвайт превышает лимит.
+        for _ in range(18):
+            create_invite(
+                db_conn,
+                trip_id=seed.trip_id,
+                inviter_id=seed.owner_id,
+                invitee_id=seed.invitee_id,
+            )
+        resp = _invite(client, seed, "petya")
+>       assert resp.status_code == 409
+E       assert 501 == 409
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:86: AssertionError
+________________________ test_create_invite_rate_limit ________________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF3A6D80>
+seed = SeedData(owner_id=UUID('e8324a27-9897-4554-ac2f-752ed5c96c27'), editor_id=UUID('7d100a61-9f9f-4cf3-b1c5-9fc5fed977aa')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('4572b6bc-a0b0-45a6-b8b1-aecb2d297832'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x24fdf34e930>
+
+    def test_create_invite_rate_limit(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        """21-й инвайт за сутки от владельца отклоняется с 429 (НФТ-3)."""
+        trip_ids = [create_trip(db_conn, owner_id=seed.owner_id) for _ in range(21)]
+        statuses = []
+        for trip_id in trip_ids:
+            resp = client.post(
+                f"/api/v1/trips/{trip_id}/invites",
+                json={"login": "petya"},
+                cookies=auth_cookies(seed.owner_token, seed.owner_csrf),
+                headers=csrf_headers(seed.owner_csrf),
+            )
+            statuses.append(resp.status_code)
+>       assert statuses[:20] == [201] * 20
+E       assert [501, 501, 50...501, 501, ...] == [201, 201, 20...201, 201, ...]
+E         
+E         At index 0 diff: 501 != 201
+E         Use -v to get more diff
+
+tests\api\collaboration\test_collaboration_api.py:115: AssertionError
+___________________________ test_list_members_owner ___________________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF34CE60>
+seed = SeedData(owner_id=UUID('99c7c838-498f-4659-8f03-56eed415eddb'), editor_id=UUID('55dcabc0-bb73-4239-b10d-9eaebd8fa846')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('d372c461-e573-4692-ba50-752a1ecc3f35'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x24fdf39f4a0>
+
+    def test_list_members_owner(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        create_invite(
+            db_conn,
+            trip_id=seed.trip_id,
+            inviter_id=seed.owner_id,
+            invitee_id=seed.invitee_id,
+        )
+        resp = client.get(
+            f"/api/v1/trips/{seed.trip_id}/members",
+            cookies=auth_cookies(seed.owner_token, seed.owner_csrf),
+        )
+>       assert resp.status_code == 200, resp.text
+E       AssertionError: {"error":"NOT_IMPLEMENTED","message":"Модуль совместной работы ещё не реализован","requestId":"d9aa55cc-a3df-4730-9854-52a2dec9b75e"}
+E       assert 501 == 200
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:132: AssertionError
+___________________ test_list_members_editor_hides_invites ____________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF37DBB0>
+seed = SeedData(owner_id=UUID('a1a69d49-1f55-460a-9fe0-99991f3ac134'), editor_id=UUID('7e5eb71c-e589-4a01-88a3-4b28f3a2d879')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('5e212c98-2a6f-42dc-a11f-adc0a7474624'))
+
+    def test_list_members_editor_hides_invites(client: TestClient, seed: SeedData) -> None:
+        resp = client.get(
+            f"/api/v1/trips/{seed.trip_id}/members",
+            cookies=auth_cookies(seed.editor_token, seed.editor_csrf),
+        )
+>       assert resp.status_code == 200
+E       assert 501 == 200
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:144: AssertionError
+_________________________ test_list_incoming_invites __________________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF392420>
+seed = SeedData(owner_id=UUID('3ffb2639-f7da-4043-af60-9959e941719c'), editor_id=UUID('1d82aa70-2c4a-490c-93bf-0b2163329cc8')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('e41e83eb-59e9-48b2-80f9-ab902b58c718'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x24fdf3a6360>
+
+    def test_list_incoming_invites(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        create_invite(
+            db_conn,
+            trip_id=seed.trip_id,
+            inviter_id=seed.owner_id,
+            invitee_id=seed.invitee_id,
+        )
+        resp = client.get(
+            "/api/v1/invites",
+            cookies=auth_cookies(seed.invitee_token, seed.invitee_csrf),
+        )
+>       assert resp.status_code == 200, resp.text
+E       AssertionError: {"error":"NOT_IMPLEMENTED","message":"Модуль совместной работы ещё не реализован","requestId":"3309c3f4-67f4-437c-b507-ef14c5341880"}
+E       assert 501 == 200
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:171: AssertionError
+_________________________ test_accept_invite_success __________________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF427020>
+seed = SeedData(owner_id=UUID('ccef899a-01f4-4c62-a80f-f1239c148c92'), editor_id=UUID('0881672a-85e2-4051-a96e-ec7fc88cdd15')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('c9628d51-0b78-4a08-8d38-70414f957ce0'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x24fdf426090>
+
+    def test_accept_invite_success(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        invite_id = create_invite(
+            db_conn,
+            trip_id=seed.trip_id,
+            inviter_id=seed.owner_id,
+            invitee_id=seed.invitee_id,
+        )
+        resp = client.post(
+            f"/api/v1/invites/{invite_id}/accept",
+            cookies=auth_cookies(seed.invitee_token, seed.invitee_csrf),
+            headers=csrf_headers(seed.invitee_csrf),
+        )
+>       assert resp.status_code == 200, resp.text
+E       AssertionError: {"error":"NOT_IMPLEMENTED","message":"Модуль совместной работы ещё не реализован","requestId":"284721e4-97d1-4ea7-9678-3a5b7628855d"}
+E       assert 501 == 200
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:208: AssertionError
+________________________ test_accept_invite_wrong_user ________________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF3AF2F0>
+seed = SeedData(owner_id=UUID('e819271c-8885-476f-bf29-faea658b6e2f'), editor_id=UUID('95bad839-d1ec-4c76-a5bb-ed5b5693ecb1')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('938bef86-986c-4deb-9464-08672573ce98'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x24fdf422ff0>
+
+    def test_accept_invite_wrong_user(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        invite_id = create_invite(
+            db_conn,
+            trip_id=seed.trip_id,
+            inviter_id=seed.owner_id,
+            invitee_id=seed.invitee_id,
+        )
+        resp = client.post(
+            f"/api/v1/invites/{invite_id}/accept",
+            cookies=auth_cookies(seed.outsider_token, seed.outsider_csrf),
+            headers=csrf_headers(seed.outsider_csrf),
+        )
+>       assert resp.status_code == 403
+E       assert 501 == 403
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:234: AssertionError
+_______________________ test_accept_invite_not_pending ________________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDEEF9130>
+seed = SeedData(owner_id=UUID('df71fcd0-da1e-4b97-9abe-19785dc3c2db'), editor_id=UUID('c4832fb8-9e4c-43a7-bda1-da8c1dd24782')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('261f2462-912b-4370-949f-45355e19539c'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x24fdf3a4890>
+
+    def test_accept_invite_not_pending(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        invite_id = create_invite(
+            db_conn,
+            trip_id=seed.trip_id,
+            inviter_id=seed.owner_id,
+            invitee_id=seed.invitee_id,
+            status="revoked",
+        )
+        resp = client.post(
+            f"/api/v1/invites/{invite_id}/accept",
+            cookies=auth_cookies(seed.invitee_token, seed.invitee_csrf),
+            headers=csrf_headers(seed.invitee_csrf),
+        )
+>       assert resp.status_code == 409
+E       assert 501 == 409
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:252: AssertionError
+_____________________________ test_reject_invite ______________________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF37E840>
+seed = SeedData(owner_id=UUID('fbe31e2d-61de-47fd-aeea-ac0e09f5d84c'), editor_id=UUID('a422abe6-9f26-40e4-b807-e9351ed3500c')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('1632d8d0-da43-4c8a-a79d-58e5ed128769'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x24fdf37f140>
+
+    def test_reject_invite(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        invite_id = create_invite(
+            db_conn,
+            trip_id=seed.trip_id,
+            inviter_id=seed.owner_id,
+            invitee_id=seed.invitee_id,
+        )
+        resp = client.post(
+            f"/api/v1/invites/{invite_id}/reject",
+            cookies=auth_cookies(seed.invitee_token, seed.invitee_csrf),
+            headers=csrf_headers(seed.invitee_csrf),
+        )
+>       assert resp.status_code == 200
+E       assert 501 == 200
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:270: AssertionError
+_____________________________ test_revoke_invite ______________________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF4ECC20>
+seed = SeedData(owner_id=UUID('dd41d486-331e-419b-a48f-7b000626c811'), editor_id=UUID('80e3d92e-2284-4f9f-a00f-70d671a4c4a9')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('92802fac-ccc1-4600-a070-d51fb4e3654b'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x24fdf4eee70>
+
+    def test_revoke_invite(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        invite_id = create_invite(
+            db_conn,
+            trip_id=seed.trip_id,
+            inviter_id=seed.owner_id,
+            invitee_id=seed.invitee_id,
+        )
+        # Редактор не может отозвать приглашение.
+        denied = client.post(
+            f"/api/v1/invites/{invite_id}/revoke",
+            cookies=auth_cookies(seed.editor_token, seed.editor_csrf),
+            headers=csrf_headers(seed.editor_csrf),
+        )
+>       assert denied.status_code == 403
+E       assert 501 == 403
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:289: AssertionError
+_____________________________ test_remove_member ______________________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF4EE120>
+seed = SeedData(owner_id=UUID('30b6add9-3b8a-469f-80c6-3f41227ef9d6'), editor_id=UUID('37a6c406-a0bb-42c0-9777-0a9b1af5c9d2')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('7636342e-1464-4fe7-8824-5ae994224fb9'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x24fdf4eed20>
+
+    def test_remove_member(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        create_invite(
+            db_conn,
+            trip_id=seed.trip_id,
+            inviter_id=seed.owner_id,
+            invitee_id=seed.editor_id,
+            status="accepted",
+        )
+        resp = client.delete(
+            f"/api/v1/trips/{seed.trip_id}/members/{seed.editor_id}",
+            cookies=auth_cookies(seed.owner_token, seed.owner_csrf),
+            headers=csrf_headers(seed.owner_csrf),
+        )
+>       assert resp.status_code == 204, resp.text
+E       AssertionError: {"error":"NOT_IMPLEMENTED","message":"Модуль совместной работы ещё не реализован","requestId":"3819d99a-0c2d-4822-9124-114d8e5a30b2"}
+E       assert 501 == 204
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:315: AssertionError
+______________________ test_remove_member_self_forbidden ______________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF39E300>
+seed = SeedData(owner_id=UUID('426b4ea2-1168-4724-83b5-bc4608c898f4'), editor_id=UUID('6d3e56bf-31ba-4662-a9f2-aaa2b52fb282')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('391f37cc-c244-47dd-9c31-c35c2f35d752'))
+
+    def test_remove_member_self_forbidden(client: TestClient, seed: SeedData) -> None:
+        resp = client.delete(
+            f"/api/v1/trips/{seed.trip_id}/members/{seed.owner_id}",
+            cookies=auth_cookies(seed.owner_token, seed.owner_csrf),
+            headers=csrf_headers(seed.owner_csrf),
+        )
+>       assert resp.status_code == 400
+E       assert 501 == 400
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:336: AssertionError
+________________________ test_remove_member_not_found _________________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF34C3B0>
+seed = SeedData(owner_id=UUID('6ba49801-0b6e-449a-975f-e448ed99e823'), editor_id=UUID('1c71ef21-c396-42b2-97ba-0bf5c62f84fc')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('534fb928-6527-4fd7-8e2f-581c82ba31c4'))
+
+    def test_remove_member_not_found(client: TestClient, seed: SeedData) -> None:
+        resp = client.delete(
+            f"/api/v1/trips/{seed.trip_id}/members/{uuid4()}",
+            cookies=auth_cookies(seed.owner_token, seed.owner_csrf),
+            headers=csrf_headers(seed.owner_csrf),
+        )
+>       assert resp.status_code == 404
+E       assert 501 == 404
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:345: AssertionError
+_______________________________ test_leave_trip _______________________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF3C2F90>
+seed = SeedData(owner_id=UUID('2f211021-1583-4ada-bf2d-bb15bd8b2abd'), editor_id=UUID('c15e028f-9645-4ff7-a128-84482a476d28')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('7ef8dae1-9af5-4002-a16b-151605dbc26a'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x24fdef97d10>
+
+    def test_leave_trip(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        create_invite(
+            db_conn,
+            trip_id=seed.trip_id,
+            inviter_id=seed.owner_id,
+            invitee_id=seed.editor_id,
+            status="accepted",
+        )
+        resp = client.delete(
+            f"/api/v1/trips/{seed.trip_id}/members/me",
+            cookies=auth_cookies(seed.editor_token, seed.editor_csrf),
+            headers=csrf_headers(seed.editor_csrf),
+        )
+>       assert resp.status_code == 204, resp.text
+E       AssertionError: {"error":"NOT_IMPLEMENTED","message":"Модуль совместной работы ещё не реализован","requestId":"95970f1e-4b9c-4c17-b05c-dcb2a25eacdf"}
+E       assert 501 == 204
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:363: AssertionError
+_______________________ test_leave_trip_owner_forbidden _______________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF363C20>
+seed = SeedData(owner_id=UUID('7ad95096-106d-4aed-98d8-7026a036dfe2'), editor_id=UUID('77fa7aa9-1eb8-4890-9bf4-4279acab3288')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('abefec9e-12f4-4c42-903d-c7f9adb9f143'))
+
+    def test_leave_trip_owner_forbidden(client: TestClient, seed: SeedData) -> None:
+        resp = client.delete(
+            f"/api/v1/trips/{seed.trip_id}/members/me",
+            cookies=auth_cookies(seed.owner_token, seed.owner_csrf),
+            headers=csrf_headers(seed.owner_csrf),
+        )
+>       assert resp.status_code == 400
+E       assert 501 == 400
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:377: AssertionError
+_______________ test_expired_invite_not_listed_and_not_accepted _______________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF38FA10>
+seed = SeedData(owner_id=UUID('2d334e2a-ad91-48a7-85e6-e8c1a8dc6a98'), editor_id=UUID('fc6f6846-910f-4837-99e9-3e44321976f3')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('d983bfcd-3498-4066-b9d9-815f3bd065f7'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x24fdf39f6e0>
+
+    def test_expired_invite_not_listed_and_not_accepted(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        invite_id = create_invite(
+            db_conn,
+            trip_id=seed.trip_id,
+            inviter_id=seed.owner_id,
+            invitee_id=seed.invitee_id,
+            expires_in_days=-1,
+        )
+        listed = client.get(
+            "/api/v1/invites",
+            cookies=auth_cookies(seed.invitee_token, seed.invitee_csrf),
+        )
+>       assert listed.json()["items"] == []
+               ^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'items'
+
+tests\api\collaboration\test_collaboration_api.py:394: KeyError
+________________ test_reinvite_after_revoke_creates_new_record ________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF4EF3E0>
+seed = SeedData(owner_id=UUID('2367f62c-9a34-4b7b-8497-87aa9f65aea5'), editor_id=UUID('e09dbed7-6fb7-43bf-8d47-63368b253e3b')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('6dec30a6-4de3-4ded-8082-06d92dc9cc37'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x24fdf4eca70>
+
+    def test_reinvite_after_revoke_creates_new_record(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        old_id = create_invite(
+            db_conn,
+            trip_id=seed.trip_id,
+            inviter_id=seed.owner_id,
+            invitee_id=seed.invitee_id,
+            status="revoked",
+        )
+        resp = _invite(client, seed, "petya")
+>       assert resp.status_code == 201, resp.text
+E       AssertionError: {"error":"NOT_IMPLEMENTED","message":"Модуль совместной работы ещё не реализован","requestId":"bff2d12b-d55e-4cc6-9c3b-e50fc13f6449"}
+E       assert 501 == 201
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:442: AssertionError
+____________________ test_invite_login_is_case_insensitive ____________________
+
+client = <starlette.testclient.TestClient object at 0x0000024FDF30CB30>
+seed = SeedData(owner_id=UUID('b67be680-50c9-4819-ad90-8260d52dd5b1'), editor_id=UUID('8b11ea80-72ea-4b6e-8215-b4980ddae897')...0000003', invitee_csrf='csrf-token-petya-collab-000000000000004', trip_id=UUID('c2c27691-51ed-41b6-b5d9-2b39bf6e85a4'))
+
+    def test_invite_login_is_case_insensitive(client: TestClient, seed: SeedData) -> None:
+        resp = _invite(client, seed, "PETYA")
+>       assert resp.status_code == 201, resp.text
+E       AssertionError: {"error":"NOT_IMPLEMENTED","message":"Модуль совместной работы ещё не реализован","requestId":"4588cc87-0f3f-408f-9be4-17b6525ca5e4"}
+E       assert 501 == 201
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\collaboration\test_collaboration_api.py:451: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  d:\Git\aidev-vovchekkk\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/api/collaboration/test_collaboration_api.py: 48 warnings
+  d:\Git\aidev-vovchekkk\.venv\Lib\site-packages\starlette\testclient.py:518: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/unit/collaboration/test_invite_fsm.py::test_capacity_within_limit
+FAILED tests/unit/collaboration/test_invite_fsm.py::test_capacity_exceeded - ...
+FAILED tests/unit/collaboration/test_invite_fsm.py::test_ensure_pending_allows_pending
+FAILED tests/unit/collaboration/test_invite_fsm.py::test_ensure_pending_rejects_final_states[accepted]
+FAILED tests/unit/collaboration/test_invite_fsm.py::test_ensure_pending_rejects_final_states[rejected]
+FAILED tests/unit/collaboration/test_invite_fsm.py::test_ensure_pending_rejects_final_states[revoked]
+FAILED tests/unit/collaboration/test_invite_fsm.py::test_ensure_pending_rejects_final_states[expired]
+FAILED tests/api/collaboration/test_collaboration_api.py::test_create_invite_success
+FAILED tests/api/collaboration/test_collaboration_api.py::test_create_invite_unknown_login
+FAILED tests/api/collaboration/test_collaboration_api.py::test_create_invite_self_forbidden
+FAILED tests/api/collaboration/test_collaboration_api.py::test_create_invite_existing_member
+FAILED tests/api/collaboration/test_collaboration_api.py::test_create_invite_pending_duplicate
+FAILED tests/api/collaboration/test_collaboration_api.py::test_create_invite_capacity_exceeded
+FAILED tests/api/collaboration/test_collaboration_api.py::test_create_invite_rate_limit
+FAILED tests/api/collaboration/test_collaboration_api.py::test_list_members_owner
+FAILED tests/api/collaboration/test_collaboration_api.py::test_list_members_editor_hides_invites
+FAILED tests/api/collaboration/test_collaboration_api.py::test_list_incoming_invites
+FAILED tests/api/collaboration/test_collaboration_api.py::test_accept_invite_success
+FAILED tests/api/collaboration/test_collaboration_api.py::test_accept_invite_wrong_user
+FAILED tests/api/collaboration/test_collaboration_api.py::test_accept_invite_not_pending
+FAILED tests/api/collaboration/test_collaboration_api.py::test_reject_invite
+FAILED tests/api/collaboration/test_collaboration_api.py::test_revoke_invite
+FAILED tests/api/collaboration/test_collaboration_api.py::test_remove_member
+FAILED tests/api/collaboration/test_collaboration_api.py::test_remove_member_self_forbidden
+FAILED tests/api/collaboration/test_collaboration_api.py::test_remove_member_not_found
+FAILED tests/api/collaboration/test_collaboration_api.py::test_leave_trip - A...
+FAILED tests/api/collaboration/test_collaboration_api.py::test_leave_trip_owner_forbidden
+FAILED tests/api/collaboration/test_collaboration_api.py::test_expired_invite_not_listed_and_not_accepted
+FAILED tests/api/collaboration/test_collaboration_api.py::test_reinvite_after_revoke_creates_new_record
+FAILED tests/api/collaboration/test_collaboration_api.py::test_invite_login_is_case_insensitive
+30 failed, 5 passed, 49 warnings in 6.30s

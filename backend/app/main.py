@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request, Response
 from starlette.middleware.base import RequestResponseEndpoint
 
 from backend.app.modules.auth.router import router as auth_router
+from backend.app.modules.collaboration.router import router as collaboration_router
 from backend.app.modules.schedule.router import router as schedule_router
 from backend.app.modules.trips.router import router as trips_router
 from backend.app.shared.db import close_pool
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
         return response
 
     app.include_router(auth_router)
+    app.include_router(collaboration_router)
     app.include_router(schedule_router)
     app.include_router(trips_router)
 
