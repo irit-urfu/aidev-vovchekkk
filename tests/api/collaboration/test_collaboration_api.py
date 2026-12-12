@@ -74,13 +74,14 @@ def test_create_invite_pending_duplicate(client: TestClient, seed: SeedData) -> 
 def test_create_invite_capacity_exceeded(
     client: TestClient, seed: SeedData, db_conn: Connection[Any]
 ) -> None:
-    # owner + editor (2) + 18 pending = 20 -> следующий инвайт превышает лимит.
+    # owner + editor (2) + 18 pending (другому пользователю) = 20 -> лимит исчерпан.
+    bulk_id = create_user(db_conn, login="bulk_user", email="bulk@example.com")
     for _ in range(18):
         create_invite(
             db_conn,
             trip_id=seed.trip_id,
             inviter_id=seed.owner_id,
-            invitee_id=seed.invitee_id,
+            invitee_id=bulk_id,
         )
     resp = _invite(client, seed, "petya")
     assert resp.status_code == 409
