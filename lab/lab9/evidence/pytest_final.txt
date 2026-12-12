@@ -1,0 +1,18 @@
+........................................................................ [ 61%]
+..............................................                           [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  d:\Git\aidev-vovchekkk\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/api/auth/test_auth_api.py: 22 warnings
+tests/api/auth/test_auth_csrf_and_limits.py: 7 warnings
+tests/api/schedule/test_schedule_api.py: 24 warnings
+tests/api/schedule/test_schedule_review.py: 22 warnings
+tests/api/trips/test_trips_api.py: 24 warnings
+tests/api/trips/test_trips_review.py: 18 warnings
+  d:\Git\aidev-vovchekkk\.venv\Lib\site-packages\starlette\testclient.py:518: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+118 passed, 118 warnings in 11.16s
