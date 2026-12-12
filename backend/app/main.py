@@ -4,8 +4,10 @@ import json
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import RequestResponseEndpoint
 
 from backend.app.modules.auth.router import router as auth_router
@@ -55,7 +57,15 @@ def create_app() -> FastAPI:
     def health_live() -> dict[str, str]:
         return {"status": "ok"}
 
+    _mount_spa(app)
     return app
+
+
+def _mount_spa(app: FastAPI) -> None:
+    """Раздаёт собранную статику SPA (единый origin с API), если она есть."""
+    dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    if dist.is_dir():
+        app.mount("/", StaticFiles(directory=str(dist), html=True), name="spa")
 
 
 app = create_app()
