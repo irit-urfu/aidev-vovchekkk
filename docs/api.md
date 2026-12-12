@@ -325,6 +325,122 @@
 
 ---
 
+## 2.3. Полный контракт модуля `collaboration` (Блок 3 — срез T-004)
+
+### Общие правила модуля `collaboration`
+* **Авторизация (НФТ-10, БП-2, БП-4):** все операции требуют валидной сессии `__Host-tf_sid` (`401 UNAUTHORIZED`). Для операций с `:id` проверяется существование поездки (`404 NOT_FOUND`) и членство пользователя в `trip_members` (`403 FORBIDDEN`); приглашать, исключать участников и отзывать приглашения может только владелец (`owner`).
+* **Защита от CSRF (НФТ-5):** все мутации (`POST`, `DELETE`) проверяют заголовок `Origin` и совпадение cookie `tf_csrf` с `X-CSRF-Token` (`403 CSRF_FORBIDDEN`).
+* **FSM приглашения (`ФТ-19`, `БП-3`):** статусы `pending → accepted | rejected | revoked | expired`. Переход из финального статуса отклоняется с `409 INVITE_NOT_PENDING`. Просроченные приглашения (`expires_at <= NOW()`) переводятся в `expired` при чтении; TTL — 30 суток.
+* **Вместимость (`ФТ-18`, `БП-3`):** `member_count + pending_count <= 20`; при превышении — `409 MEMBER_LIMIT_EXCEEDED`.
+* **Формат `InviteResponse` (создание приглашения):**
+  ```json
+  { "id": "c1000000-0000-4000-8000-000000000001", "tripId": "b1a2c3d4-1111-4000-8000-000000000001", "inviteeLogin": "petya", "status": "pending" }
+  ```
+* **Формат `MembersResponse` (состав поездки):** `invites` заполняется только для владельца; для редактора — `null`:
+  ```json
+  {
+    "members": [
+      { "userId": "u1000000-0000-4000-8000-000000000001", "login": "vovchekkk", "role": "owner" },
+      { "userId": "u1000000-0000-4000-8000-000000000002", "login": "masha", "role": "editor" }
+    ],
+    "invites": [ { "id": "c1000000-0000-4000-8000-000000000001", "inviteeLogin": "petya", "status": "pending" } ]
+  }
+  ```
+* **Формат `IncomingInvitesResponse` (входящие приглашения):** `{ "items": [ { "inviteId", "tripId", "tripTitle", "city", "startDate", "endDate", "ownerLogin" } ] }`.
+* **Формат `InviteStatusResponse` (accept/reject/revoke):** `{ "id": "<uuid>", "status": "accepted" | "rejected" | "revoked" }`.
+
+### 1) `POST /api/v1/trips/:id/invites` (`ФТ-18`, `ФТ-20`, `НФТ-3`)
+* **Доступ:** только владелец (`Р-3`); редактор/посторонний → `403 FORBIDDEN`.
+* **Тело (строгая схема):** `{ "login": "<строка 1..30 символов после strip>" }`.
+* **Поведение:** поиск пользователя по логину (без учёта регистра, `find_user_by_login`); запрет пригласить себя (`400 VALIDATION_FAILED`); если пользователь уже `member` или имеет `pending`-приглашение → `409 ALREADY_MEMBER_OR_PENDING`; проверка вместимости `member_count + pending_count + 1 > 20` → `409 MEMBER_LIMIT_EXCEEDED`; вставка `trip_invites` (`status = 'pending'`, `expires_at = NOW() + 30 суток`). Лимит `invites_owner` — 20 приглашений/сутки на владельца (`429 RATE_LIMITED`).
+* **Ответ `201 Created`:** объект `InviteResponse` (`status = "pending"`).
+* **Ошибки:** `400 VALIDATION_FAILED` (некорректный/пустой логин, приглашение себя), `401 UNAUTHORIZED`, `403 FORBIDDEN`, `403 CSRF_FORBIDDEN`, `404 NOT_FOUND`, `404 USER_NOT_FOUND`, `409 ALREADY_MEMBER_OR_PENDING`, `409 MEMBER_LIMIT_EXCEEDED`, `429 RATE_LIMITED`.
+
+### 2) `GET /api/v1/trips/:id/members` (`ФТ-24`)
+* **Доступ:** владелец или редактор (`Р-3`, `Р-4`).
+* **Поведение:** список участников `trip_members` (логин, роль); активные `pending`-приглашения включаются в `invites` **только для владельца** (для редактора — `null`). Перед чтением просроченные приглашения помечаются `expired`.
+* **Ответ `200 OK`:** объект `MembersResponse`.
+* **Ошибки:** `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 NOT_FOUND`.
+
+### 3) `DELETE /api/v1/trips/:id/members/me` (`ФТ-26`)
+* **Доступ:** только редактор (`Р-4`); владельцу запрещено (`400 OWNER_CANNOT_LEAVE`).
+* **Поведение:** удаление строки участника текущего пользователя из `trip_members`; связанное завершённое приглашение переводится в `revoked` (для аудита). После выхода доступ к поездке мгновенно теряется.
+* **Ответ `204 No Content`.**
+* **Ошибки:** `400 OWNER_CANNOT_LEAVE`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `403 CSRF_FORBIDDEN`, `404 NOT_FOUND`.
+
+### 4) `DELETE /api/v1/trips/:id/members/:userId` (`ФТ-25`)
+* **Доступ:** только владелец (`Р-3`).
+* **Поведение:** исключение участника из `trip_members`; связанное завершённое приглашение переводится в `revoked`. Исключить владельца (себя) запрещено — `400 VALIDATION_FAILED`; несуществующий участник → `404 NOT_FOUND`.
+* **Ответ `204 No Content`.**
+* **Ошибки:** `400 VALIDATION_FAILED` (исключение владельца), `401 UNAUTHORIZED`, `403 FORBIDDEN`, `403 CSRF_FORBIDDEN`, `404 NOT_FOUND`.
+
+### 5) `GET /api/v1/invites` (`ФТ-24a`, `ФТ-19`)
+* **Доступ:** любой авторизованный пользователь (`Р-2..Р-4`).
+* **Поведение:** список входящих `pending`-приглашений текущего пользователя с данными поездки (название, город, даты, логин владельца); просроченные помечаются `expired` и не выдаются.
+* **Ответ `200 OK`:** объект `IncomingInvitesResponse`.
+* **Ошибки:** `401 UNAUTHORIZED`.
+
+### 6) `POST /api/v1/invites/:inviteId/accept` (`ФТ-21`, `ФТ-19`)
+* **Доступ:** приглашённый пользователь (`invitee`); чужой → `403 FORBIDDEN`.
+* **Поведение:** при `pending` и истёкшем `expires_at` приглашение переводится в `expired` → `409 INVITE_NOT_PENDING`; иначе проверка статуса `pending` (`ensure_pending`), проверка лимита 20 участников (`409 MEMBER_LIMIT_EXCEEDED`), вставка участника с ролью `editor`, перевод приглашения в `accepted`.
+* **Ответ `200 OK`:** `InviteStatusResponse` (`status = "accepted"`).
+* **Ошибки:** `401 UNAUTHORIZED`, `403 FORBIDDEN`, `403 CSRF_FORBIDDEN`, `404 NOT_FOUND`, `409 INVITE_NOT_PENDING`, `409 MEMBER_LIMIT_EXCEEDED`.
+
+### 7) `POST /api/v1/invites/:inviteId/reject` (`ФТ-22`, `ФТ-19`)
+* **Доступ:** приглашённый пользователь (`invitee`).
+* **Поведение:** проверка статуса `pending`, перевод приглашения в `rejected`; истёкшее → `expired` + `409 INVITE_NOT_PENDING`.
+* **Ответ `200 OK`:** `InviteStatusResponse` (`status = "rejected"`).
+* **Ошибки:** `401 UNAUTHORIZED`, `403 FORBIDDEN`, `403 CSRF_FORBIDDEN`, `404 NOT_FOUND`, `409 INVITE_NOT_PENDING`.
+
+### 8) `POST /api/v1/invites/:inviteId/revoke` (`ФТ-23`, `ФТ-19`)
+* **Доступ:** владелец поездки, к которой относится приглашение.
+* **Поведение:** проверка статуса `pending`, перевод приглашения в `revoked`; истёкшее → `expired` + `409 INVITE_NOT_PENDING`. После отзыва пользователь может быть приглашён заново (создаётся новая запись).
+* **Ответ `200 OK`:** `InviteStatusResponse` (`status = "revoked"`).
+* **Ошибки:** `401 UNAUTHORIZED`, `403 FORBIDDEN`, `403 CSRF_FORBIDDEN`, `404 NOT_FOUND`, `409 INVITE_NOT_PENDING`.
+
+---
+
+## 2.4. Полный контракт модуля `map-places` (Блок 5 — срез T-005)
+
+### Общие правила модуля `map-places`
+* **Авторизация (НФТ-10, БП-2):** все операции требуют валидной сессии `__Host-tf_sid` (`401 UNAUTHORIZED`); доступ к поездке проверяется через `require_trip_member` (`403 FORBIDDEN` для постороннего).
+* **Защита от CSRF (НФТ-5):** мутации (`POST`, `DELETE`) требуют `Origin` и совпадения cookie `tf_csrf` с `X-CSRF-Token` (`403 CSRF_FORBIDDEN`).
+* **Изоляция внешнего сервиса (НФТ-12, НФТ-25):** запрос к Overpass API выполняется строго вне транзакции БД; при сбое/таймауте — `502 OVERPASS_UNAVAILABLE`.
+* **Формат `PoiItem` (элемент каталога POI):**
+  ```json
+  { "osmId": "node/1001", "name": "Колизей", "lat": 41.8902, "lon": 12.4922, "address": "Рим, Piazza del Colosseo, 1", "isOutsideCity": false, "poiToken": "<base64url>.<base64url>" }
+  ```
+* **Формат `PlaceItem` (место поездки):** `{ "id", "origin": "poi" | "custom", "name", "lat", "lon", "address": "..." | null, "isOutsideCity": <bool>, "isUsed": <bool> }`.
+* **Формат подписанного `poiToken` (`ФТ-36`):** `<base64url(payloadJson)>.<base64url(hmacSha256(payloadB64, POI_HMAC_SECRET))>`, `payloadJson` = `{ osmId, name, lat, lon, address?, isOutsideCity?, iat }`, TTL ≤ `86400` с. Неверная подпись/формат/TTL → `400 INVALID_POI_TOKEN` (при добавлении в расписание).
+
+### 1) `GET /api/v1/trips/:id/pois?bbox={minLon,minLat,maxLon,maxLat}` (`ФТ-35`, `НФТ-3`, `НФТ-12`)
+* **Доступ:** владелец или редактор (`Р-3`, `Р-4`).
+* **Query:** `bbox` — 4 числа через запятую (`minLon,minLat,maxLon,maxLat`); координаты в диапазонах (`lon ∈ [-180,180]`, `lat ∈ [-90,90]`), `minLon < maxLon`, `minLat < maxLat`, иначе `400 VALIDATION_FAILED`.
+* **Поведение:** в короткой транзакции читается центр города поездки; запрос к Overpass выполняется **вне транзакции** (`НФТ-12`); для каждого POI вычисляется `isOutsideCity` (расстояние хаверсина от центра > 25 км) и выпускается подписанный `poiToken` (TTL 24 ч). Лимит `poi_search_ip` — 2 запроса/мин на IP (`429 RATE_LIMITED`).
+* **Ответ `200 OK`:** `{ "items": [ PoiItem, ... ] }`.
+* **Ошибки:** `400 VALIDATION_FAILED`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 NOT_FOUND`, `429 RATE_LIMITED`, `502 OVERPASS_UNAVAILABLE`.
+
+### 2) `GET /api/v1/trips/:id/places` (`ФТ-38`)
+* **Доступ:** владелец или редактор.
+* **Поведение:** каталог мест поездки (`places`) с признаком использования `isUsed` (есть ли ссылающаяся активность).
+* **Ответ `200 OK`:** `{ "items": [ PlaceItem, ... ] }`.
+* **Ошибки:** `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 NOT_FOUND`.
+
+### 3) `POST /api/v1/trips/:id/places` (`ФТ-37`, `БП-8`)
+* **Доступ:** владелец или редактор.
+* **Тело (строгая схема):** `{ "name": "<1..150 символов после strip>", "lat": -90..90, "lon": -180..180 }`.
+* **Поведение:** проверка лимита 300 пользовательских мест на поездку (`409 CUSTOM_PLACE_LIMIT_EXCEEDED`); вычисление `isOutsideCity` от центра города; вставка `places` (`origin = 'custom'`).
+* **Ответ `201 Created`:** объект `PlaceItem` (`origin = "custom"`, `isUsed = false`).
+* **Ошибки:** `400 VALIDATION_FAILED`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `403 CSRF_FORBIDDEN`, `404 NOT_FOUND`, `409 CUSTOM_PLACE_LIMIT_EXCEEDED`.
+
+### 4) `DELETE /api/v1/trips/:id/places/:placeId` (`ФТ-40`, `БП-6`)
+* **Доступ:** владелец или редактор.
+* **Поведение:** удаление места разрешено, только если на него не ссылается ни одна активность (`activities.place_id`); иначе `409 PLACE_IN_USE` (`"Место используется в расписании. Сначала удалите связанные активности"`). Несуществующее место → `404 NOT_FOUND`.
+* **Ответ `204 No Content`.**
+* **Ошибки:** `401 UNAUTHORIZED`, `403 FORBIDDEN`, `403 CSRF_FORBIDDEN`, `404 NOT_FOUND`, `409 PLACE_IN_USE`.
+
+---
+
 ## 3. Проверка покрытия ФТ операциями API
 
 * **Все бэкенд-требования MVP закрыты** 27 прикладными операциями + 2 системными пробами (итого 29 операций).

@@ -391,3 +391,64 @@ flowchart LR
   5. Переименование — только владелец, с `expectedVersion` и инкрементом `version`; при несовпадении `409 TRIP_VERSION_CONFLICT` (`ФТ-14`).
   6. Редактор (`editor`) получает `403 FORBIDDEN` на `PATCH`/`DELETE` (`ФТ-27`).
   7. **Граница модуля (эскалация):** `trips` переиспользует правило `geo_cities_ip` из `auth.rate_limiter` (rate limiter — in-memory, процесс-локальный, `НФТ-3`/`НФТ-4`). Вынос лимитера в общий слой `shared/` для устранения межмодульной связи затронул бы модуль `auth` и является архитектурной развилкой — по правилу §8.1 оформляется отдельным ADR и согласуется с человеком; в границах эпика `T-003` связь сохранена как есть (зафиксировано в отчёте ДЗ 9, §9.2 и §11).
+
+---
+
+## 12. Завершение MVP (ДЗ 10): модули `collaboration` (`T-004`) и `map_places` (`T-005`)
+
+ДЗ 10 закрывает оставшиеся обязательные backend-срезы дорожной карты [docs/tasks.md](tasks.md) §7: **`T-004`** (`collaboration`, Блок 3) и **`T-005`** (`map-places`, Блок 5). Оба модуля переиспользуют общий слой `shared/` (сессии `require_auth`, членство `require_trip_member`, CSRF, `verify_poi_token`) и общую схему PostgreSQL без циклических зависимостей. Границы MVP и матрица полноты 45 ФТ — в [docs/mvp-completeness.md](mvp-completeness.md); контракты — в [docs/api.md](api.md) §2.3–§2.4; проверки — в [docs/testing.md](testing.md) §10–§11.
+
+### 12.1. Архитектурный поток модуля `collaboration` (T-004)
+```mermaid
+flowchart LR
+  REQ[HTTP /api/v1/trips/:id/invites, /members, /invites] --> MW1[shared/auth: require_auth]
+  MW1 --> MW2[shared/auth: require_trip_member roles]
+  MW2 --> MW3[shared/csrf: require_csrf для мутаций]
+  MW3 --> RT[modules/collaboration/router.py]
+  RT --> VAL[modules/collaboration/schemas.py: extra=forbid]
+  VAL --> SRV[modules/collaboration/service.py: FSM + with_tx]
+  SRV --> REPO[modules/collaboration/repository.py: SQL %s]
+  REPO --> DB[(PostgreSQL: trip_invites, trip_members, trips, users)]
+```
+* **FSM приглашения (`ФТ-19`):** статусы `pending → accepted | rejected | revoked | expired`. Переходы возможны только из `pending` (`ensure_pending` иначе → `409 INVITE_NOT_PENDING`); просроченные (`expires_at <= NOW()`) при чтении переводятся в `expired` (`expire_stale_invites*`). Завершённое приглашение остаётся в БД для аудита (`БП-3`).
+* **Вместимость (`ФТ-18`, `БП-3`):** формула `member_count + pending_count > 20` → `409 MEMBER_LIMIT_EXCEEDED`; проверяется в `with_tx` под блокировкой строки приглашения/состава. Принятие приглашения добавляет участника с ролью `editor` (`ФТ-21`) и повторно проверяет лимит 20.
+* **Роли и права (`ФТ-27`, `БП-2`, `БП-4`):** приглашать/исключать/отзывать может только владелец (`roles=("owner",)`); состав видят владелец и редактор, но активные приглашения отдаются только владельцу (`ФТ-24`); владелец не может покинуть поездку (`400 OWNER_CANNOT_LEAVE`, `ФТ-26`), исключение себя запрещено (`400 VALIDATION_FAILED`).
+* **Лимит частоты (`НФТ-3`):** `POST /trips/:id/invites` защищён правилом `invites_owner` (20/сутки на владельца) из общего in-memory лимитера `auth.rate_limiter`.
+
+### 12.2. Архитектурный поток модуля `map_places` (T-005)
+```mermaid
+flowchart LR
+  REQ[HTTP /api/v1/trips/:id/pois, /places] --> MW1[shared/auth: require_trip_member]
+  MW1 --> RL[rate_limiter: poi_search_ip 2/мин]
+  RL --> RT[modules/map_places/router.py]
+  RT --> VAL[modules/map_places/schemas.py: bbox/координаты]
+  VAL --> SRV[modules/map_places/service.py]
+  SRV --> OVP[modules/map_places/overpass_client.py: Overpass вне tx]
+  SRV --> REPO[modules/map_places/repository.py: SQL %s]
+  REPO --> DB[(PostgreSQL: places, activities, trips)]
+```
+* **Изоляция Overpass (`НФТ-12`):** вызов внешнего каталога POI выполняется строго **вне** транзакции БД — сначала в короткой транзакции читается центр города поездки, затем HTTP-запрос к Overpass, затем подпись `poiToken` (HMAC-SHA256, TTL 24 ч, `ФТ-36`); проверка bbox (`parse_bbox`) предшествует запросу.
+* **Пользовательские места (`ФТ-37`, `БП-8`):** создание `custom`-места с лимитом 300 на поездку (`check_custom_limit` → `409 CUSTOM_PLACE_LIMIT_EXCEEDED`); признак `isOutsideCity` вычисляется по расстоянию хаверсина от центра города (`> 25 км`, `ФТ-42`).
+* **Целостность места (`ФТ-40`, `БП-6`):** удаление места запрещено, если на него ссылается хотя бы одна активность (`409 PLACE_IN_USE`); каталог мест (`GET /places`) отдаёт `origin`, координаты, `isUsed`, `isOutsideCity` (`ФТ-38`).
+* **Лимит частоты (`НФТ-3`):** `GET /trips/:id/pois` защищён правилом `poi_search_ip` (2/мин на IP) после проверки членства.
+
+### 12.3. Сквозные технические правила ДЗ 10 (для ревью)
+1. Внутри `with_tx` запрещены внешние HTTP-вызовы (Overpass) и проверка/выпуск подписи `poiToken` (`НФТ-12`).
+2. SQL — только параметры `%s` (`НФТ-7`); подсчёт активностей/мест — с фильтром по `trip_id` (`НФТ-16`).
+3. Все мутации `collaboration`/`map_places` требуют `require_csrf` (`НФТ-5`); доступ — через `require_trip_member` (`НФТ-10`, IDOR).
+4. Маршрут `/trips/:id/members/me` регистрируется до `/trips/:id/members/{user_id}`, иначе `me` поглощается параметром `user_id` (защита маршрутизации FastAPI).
+
+---
+
+## 13. Клиентская часть (`T-006`..`T-008`) и срез приёмки (`T-009`)
+
+Клиентский SPA реализован как единый origin с бэкендом: собранная статика `frontend/dist` раздаётся FastAPI (`main.py`, `_mount_spa`), поэтому cookie `__Host-tf_sid` и CSRF Double Submit работают без CORS-исключений.
+
+### 13.1. Стек и структура SPA (T-006..T-008)
+* **Стек:** Vite + React 18 + TypeScript (`strict: true`), карта — `maplibre-gl` (векторные тайлы OpenFreeMap), локализация — словарь `ru` в `frontend/src/shared/i18n.ts` (`НФТ-39`).
+* **Слои:** `frontend/src/shared/` — API-клиент `api.ts` (fetch + `X-CSRF-Token` из cookie `tf_csrf`), типы `types.ts`, UI-кит `ui.tsx`, стили `styles.css`; `frontend/src/modules/` — экраны `Э-1`..`Э-9` (`AuthScreen`, `TripsScreen`, `TripDetail`, `MembersPanel`, `InvitesScreen`, `SchedulePanel`, `MapPanel`, `PlacesPanel`).
+* **Поток данных:** SPA обращается только к `/api/v1/*`; ошибки и состояния загрузки единообразны; расписание (`Э-4`) и карта (`Э-5`) синхронизируются по данным дня; при недоступности WebGL/тайлов карта деградирует до текстового режима, не блокируя расписание (`ФТ-34`, `UI-6`).
+
+### 13.2. Границы проверок клиента и среза `T-009`
+* **Сборка SPA** (`npm --prefix frontend run build` = `tsc --noEmit` + `vite build`) входит в приёмку ДЗ 10 и выполнена зелёно.
+* **E2E/Playwright, аудит `axe-core`, нагрузка `k6` и репетиция бэкапов `age` (`T-009`) в ДЗ 10 не выполнялись** — нет установленных браузеров и внешней инфраструктуры. Клиентские ФТ (`ФТ-33`, `ФТ-34`, `ФТ-43`, `ФТ-45`, `ФТ-47`, `ФТ-48`, `ФТ-49`) имеют статус `не проверено (E2E)` (см. [docs/mvp-completeness.md](mvp-completeness.md) §3). Срез `T-009` переведён в `не начат`, статус `готов` не выставлялся.

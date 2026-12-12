@@ -1083,3 +1083,120 @@
 
 **Сохранение результатов приёмки:** полный неизменённый вывод `pytest` (`N passed`, код `0`) и `mypy backend db` (код `0`) сохраняются в каталоге `lab/lab9/evidence/`. Красный прогон (тесты до реализации, падение из-за отсутствия поведения) сохраняется отдельно до зелёного коммита.
 
+---
+
+### 10. Матрица автотестов модуля `collaboration` (Блок 3, срез T-004, ДЗ 10)
+
+Эталонные фикстуры соответствуют `docs/design.md` §2.8 и §5 (инвайты и участники):
+* Пользователи: `vovchekkk` (владелец, `owner`), `masha` (редактор, `editor`), `petya` (приглашаемый, не входит в поездку), `irina` (посторонний), `ghost` (не существует).
+* Поездка: «Выходные в Риме», даты `2026-05-15`..`2026-05-18`.
+* Инвайты: активный `pending` (`petya`), просроченный (`created_at = NOW() - 31 days`).
+
+| ID кейса | ФТ / БП / НФТ | Уровень проверки | Тестовые данные и действие | Ожидаемый результат (точный) |
+|---|---|---|---|---|
+| `COL-U-01` | ФТ-18, БП-3 | Unit (`tests/unit/collaboration/`) | Формула вместимости `1+M+P<=20`: суммы ровно 20 и 21 | 20 проходит; 21 → `AppError(409, "MEMBER_LIMIT_EXCEEDED")` |
+| `COL-U-02` | ФТ-19 | Unit (`tests/unit/collaboration/`) | `ensure_pending` для `pending` и финальных статусов `accepted`/`rejected`/`revoked`/`expired` | `pending` проходит; финальные → `AppError(409, "INVITE_NOT_PENDING")` |
+| `COL-A-01` | ФТ-18 | API + DB (`tests/api/collaboration/`) | `POST /trips/:id/invites` владельцем, `login = "petya"` | `201`, тело `{id, tripId, inviteeLogin: "petya", status: "pending"}`; строка `pending` в `trip_invites` |
+| `COL-A-02` | ФТ-18, НФТ-10 | API + DB | Приглашение: несуществующий логин; сам себя; уже участник (`masha`); повторный `pending` (`petya`); превышение вместимости; редактором | `404 USER_NOT_FOUND`; `400 VALIDATION_FAILED`; `409 ALREADY_MEMBER_OR_PENDING` (дважды); `409 MEMBER_LIMIT_EXCEEDED`; `403 FORBIDDEN` |
+| `COL-A-03` | ФТ-24 | API + DB | `GET /trips/:id/members`: владельцем; редактором; посторонним (`irina`) | Владелец: `200`, `members` + `invites` (активный `pending`); редактор: `200`, `invites = null`; посторонний: `403 FORBIDDEN` |
+| `COL-A-04` | ФТ-24a | API + DB | `GET /invites` приглашённым пользователем; без сессии | `200`, `items` с данными поездки; без сессии `401 UNAUTHORIZED` |
+| `COL-A-05` | ФТ-21, БП-3 | API + DB | `POST /invites/:id/accept`: приглашённым; чужим; повторно (уже не `pending`) | `200` `{status: "accepted"}` + участник с ролью `editor`; `403 FORBIDDEN`; `409 INVITE_NOT_PENDING` |
+| `COL-A-06` | ФТ-22 | API + DB | `POST /invites/:id/reject` приглашённым | `200` `{status: "rejected"}`; повторный accept невозможен (`409`) |
+| `COL-A-07` | ФТ-23 | API + DB | `POST /invites/:id/revoke` владельцем | `200` `{status: "revoked"}`; приглашение неактивно |
+| `COL-A-08` | ФТ-25 | API + DB | `DELETE /trips/:id/members/:userId`: участника владельцем; владельца (себя); несуществующего | `204`, участник удалён, его приглашение `revoked`; `400 VALIDATION_FAILED`; `404 NOT_FOUND` |
+| `COL-A-09` | ФТ-26 | API + DB | `DELETE /trips/:id/members/me`: редактором; владельцем | Редактор: `204`, доступ потерян; владелец: `400 OWNER_CANNOT_LEAVE` |
+| `COL-A-10` | ФТ-19 | API + DB | Просроченное приглашение (`created_at = NOW() - 31 days`): чтение `GET /invites`; попытка accept | Не появляется в списке (переводится в `expired`); accept → `409 INVITE_NOT_PENDING` |
+| `COL-A-11` | НФТ-5, НФТ-10 | API + DB | 1) без cookie сессии; 2) посторонним (`irina`); 3) мутация без `X-CSRF-Token` | 1) `401 UNAUTHORIZED`; 2) `403 FORBIDDEN`; 3) `403 CSRF_FORBIDDEN`; состояние БД не изменено |
+| `COL-A-12` | НФТ-3, ФТ-20 | API + DB | 1) 21-е приглашение владельцем за сутки; 2) повторное приглашение после `revoked`; 3) логин в другом регистре (`PETYA`) | 1) `429 RATE_LIMITED` с `Retry-After`; 2) `201`, новая запись `pending`; 3) `201` (поиск без учёта регистра) |
+
+**Покрытие по задачам ДЗ 10 (`T-004`):** основной случай — `COL-A-01`, `COL-A-05`; граничные — `COL-U-01`, `COL-A-02` (вместимость), `COL-A-10` (TTL); ошибочные — `COL-A-02`, `COL-A-11`; регрессионные — повторный прогон `AUTH-*`, `TRIP-*`, `SCH-*` без изменений.
+
+**Соответствие ID кейсов и pytest-функций (трассируемость):**
+| ID | pytest-функции |
+|---|---|
+| `COL-U-01` | `test_capacity_within_limit`, `test_capacity_exceeded` |
+| `COL-U-02` | `test_ensure_pending_allows_pending`, `test_ensure_pending_rejects_final_states` |
+| `COL-A-01` | `test_create_invite_success` |
+| `COL-A-02` | `test_create_invite_unknown_login`, `_self_forbidden`, `_existing_member`, `_pending_duplicate`, `_capacity_exceeded`, `_requires_owner` |
+| `COL-A-03` | `test_list_members_owner`, `test_list_members_editor_hides_invites`, `test_list_members_outsider_forbidden` |
+| `COL-A-04` | `test_list_incoming_invites`, `test_list_incoming_invites_unauthorized` |
+| `COL-A-05` | `test_accept_invite_success`, `_wrong_user`, `_not_pending` |
+| `COL-A-06` | `test_reject_invite` |
+| `COL-A-07` | `test_revoke_invite` |
+| `COL-A-08` | `test_remove_member`, `test_remove_member_self_forbidden`, `test_remove_member_not_found` |
+| `COL-A-09` | `test_leave_trip`, `test_leave_trip_owner_forbidden` |
+| `COL-A-10` | `test_expired_invite_not_listed_and_not_accepted` |
+| `COL-A-11` | `test_security_guards` |
+| `COL-A-12` | `test_create_invite_rate_limit`, `test_reinvite_after_revoke_creates_new_record`, `test_invite_login_is_case_insensitive` |
+
+---
+
+### 11. Матрица автотестов модуля `map-places` (Блок 5, срез T-005, ДЗ 10)
+
+Эталонные фикстуры соответствуют `docs/design.md` §2.8 (каталог POI и места поездки):
+* Поездка: «Выходные в Риме», город `Rome, Italy` (`41.8902, 12.4922`).
+* POI-адаптер `FakeOverpassClient` возвращает места каталога (`Колизей` и др.) без сетевых вызовов (по §0.3).
+* Места `places`: POI (`isUsed = true`), неиспользуемое custom-место, custom-место со ссылкой на активность.
+
+| ID кейса | ФТ / БП / НФТ | Уровень проверки | Тестовые данные и действие | Ожидаемый результат (точный) |
+|---|---|---|---|---|
+| `MAP-U-01` | ФТ-35 | Unit (`tests/unit/map_places/`) | `parse_bbox`: `"12.48,41.89,12.50,41.91"` против `"1,2,3"`, нечисловых, инвертированных границ и координат вне диапазонов | Валидный → `Bbox`; некорректные → `AppError(400, "VALIDATION_FAILED")` |
+| `MAP-U-02` | ФТ-42 | Unit | `is_outside_city` от центра Рима: точка рядом (< 25 км) и точка далеко (> 25 км) | Рядом → `False`; далеко → `True` |
+| `MAP-U-03` | ФТ-37, БП-8 | Unit | `check_custom_limit` для `0`, `100`, `299` против `300` | Первые проходят; `300` → `AppError(409, "CUSTOM_PLACE_LIMIT_EXCEEDED")` |
+| `MAP-U-04` | НФТ-12 | Unit | `service.search_pois` с подменой `with_tx` на бросающий стаб | Клиент Overpass вызывается без открытия транзакции БД; константы `300`/`25 км` зафиксированы |
+| `MAP-A-01` | ФТ-35, ФТ-36 | API + DB (`tests/api/map_places/`) | `GET /trips/:id/pois?bbox=...` участником | `200`, `items` с `osmId`, координатами, `isOutsideCity`, подписанным `poiToken` |
+| `MAP-A-02` | ФТ-35 | API + DB | `GET .../pois?bbox=1,2,3` (3 числа) | `400 VALIDATION_FAILED` |
+| `MAP-A-03` | НФТ-10 | API + DB | `GET .../pois` посторонним пользователем | `403 FORBIDDEN` |
+| `MAP-A-04` | НФТ-3 | API + DB | 3-й запрос `GET .../pois` за минуту с одного IP | Первые 2 `200`; 3-й `429 RATE_LIMITED` с `Retry-After` |
+| `MAP-A-05` | ФТ-38 | API + DB | `GET /trips/:id/places` | `200`, каталог с `origin`, `isUsed`, `isOutsideCity` (используемое POI — `isUsed: true`) |
+| `MAP-A-06` | ФТ-37 | API + DB | `POST /trips/:id/places` (`name`, `lat`, `lon`) | `201`, `PlaceItem` (`origin: "custom"`, `isUsed: false`); строка в `places` |
+| `MAP-A-07` | ФТ-37 | API + DB | `POST .../places` с `lat = 200` / `lon = 500` | `400 VALIDATION_FAILED` (координаты вне диапазона) |
+| `MAP-A-08` | ФТ-37 | API + DB | `POST .../places` с названием длиной 151 символ | `400 VALIDATION_FAILED` |
+| `MAP-A-09` | ФТ-40, БП-6 | API + DB | `DELETE .../places/:placeId` для места, используемого в активности | `409 PLACE_IN_USE`; место сохранено |
+| `MAP-A-10` | ФТ-40 | API + DB | `DELETE .../places/:placeId` для неиспользуемого места | `204 No Content`; строка `places` удалена |
+| `MAP-A-11` | ФТ-40 | API + DB | `DELETE .../places/:placeId` для случайного UUID | `404 NOT_FOUND` |
+| `MAP-A-12` | ФТ-37, БП-8 | API + DB | Создание 300 custom-мест, попытка 301-го | 300-е `201`; 301-е `409 CUSTOM_PLACE_LIMIT_EXCEEDED` |
+| `MAP-A-13` | ФТ-27 | API + DB | `POST .../places` редактором (`editor`) | `201` (редактор может менять места, но не метаданные поездки) |
+| `MAP-A-14` | НФТ-25 | API + DB | `GET .../pois` при сбое Overpass (`FakeOverpassClient` возвращает ошибку) | `502 OVERPASS_UNAVAILABLE`; расписание не затронуто |
+| `MAP-A-15` | НФТ-5, НФТ-10 | API + DB | 1) `GET .../places` без сессии; 2) `POST`/`DELETE` без `X-CSRF-Token` | 1) `401 UNAUTHORIZED`; 2) `403 CSRF_FORBIDDEN`; состояние БД не изменено |
+
+**Покрытие по задачам ДЗ 10 (`T-005`):** основной случай — `MAP-A-01`, `MAP-A-05`, `MAP-A-06`; граничные — `MAP-U-01`, `MAP-U-03`, `MAP-A-09`, `MAP-A-12`; ошибочные — `MAP-A-02`, `MAP-A-07`, `MAP-A-08`, `MAP-A-11`, `MAP-A-14`, `MAP-A-15`; НФТ-12 — `MAP-U-04` (Overpass вне транзакции).
+
+**Соответствие ID кейсов и pytest-функций (трассируемость):**
+| ID | pytest-функции |
+|---|---|
+| `MAP-U-01` | `test_parse_bbox_valid`, `test_parse_bbox_invalid` |
+| `MAP-U-02` | `test_is_outside_city` |
+| `MAP-U-03` | `test_check_custom_limit_ok`, `test_check_custom_limit_exceeded` |
+| `MAP-U-04` | `test_search_pois_calls_overpass_outside_tx`, `test_constants` |
+| `MAP-A-01` | `test_search_pois_success` |
+| `MAP-A-02` | `test_search_pois_invalid_bbox` |
+| `MAP-A-03` | `test_search_pois_outsider_forbidden` |
+| `MAP-A-04` | `test_search_pois_rate_limit` |
+| `MAP-A-05` | `test_list_places_is_used` |
+| `MAP-A-06` | `test_create_custom_place` |
+| `MAP-A-07` | `test_create_custom_place_invalid_coords` |
+| `MAP-A-08` | `test_create_custom_place_name_too_long` |
+| `MAP-A-09` | `test_delete_place_in_use` |
+| `MAP-A-10` | `test_delete_unused_place` |
+| `MAP-A-11` | `test_delete_place_not_found` |
+| `MAP-A-12` | `test_create_custom_place_limit` |
+| `MAP-A-13` | `test_editor_can_create_custom_place` |
+| `MAP-A-14` | `test_search_pois_overpass_unavailable` |
+| `MAP-A-15` | `test_security_guards` |
+
+---
+
+### 12. Матрица соответствия срезов ДЗ 10 обязательным проверкам
+
+| Срез | Обязательные модульные проверки | Обязательные API / интеграционные проверки | Сквозные НФТ | Критерий перевода в `готов` (человеком) |
+|---|---|---|---|---|
+| **T-004: Collaboration (Блок 3)** | `COL-U-01..02` (вместимость `1+M+P<=20`, FSM приглашения) | `COL-A-01..12` (приглашение, состав, входящие, accept/reject/revoke, исключение/выход, TTL, security, лимит) | `НФТ-3` (20 инвайтов/сут), `НФТ-5` (CSRF), `НФТ-10` (IDOR), `БП-3` (запрет выхода владельца) | 100% тестов `COL-*` зелёные на реальном PostgreSQL; красный коммит предшествует реализации; регресс `auth`/`trips`/`schedule` отсутствует; `mypy` код 0 |
+| **T-005: Map-places (Блок 5)** | `MAP-U-01..04` (bbox, `isOutsideCity`, лимит 300, Overpass вне tx) | `MAP-A-01..15` (прокси POI, каталог, custom-места, удаление с `PLACE_IN_USE`, лимит, деградация, security) | `НФТ-3` (2 POI-поиска/мин), `НФТ-5` (CSRF), `НФТ-10` (IDOR), `НФТ-12` (Overpass вне tx), `НФТ-25` (деградация) | 100% тестов `MAP-*` зелёные; прокси Overpass изолирован от транзакций БД; удаление используемого места блокируется; `mypy` код 0 |
+| **T-006..T-008: Frontend SPA** | — (автотесты компонентов не создавались) | Сборка SPA: `npm --prefix frontend run build` (`tsc --noEmit` + `vite build`) | `НФТ-35`, `НФТ-36`, `НФТ-39` — требуют E2E (не выполнено) | Сборка зелёная; клиентские ФТ проверяются на этапе `T-009` (E2E), статус `на проверке` |
+| **T-009: E2E и финальная приёмка** | Полный регрессионный пакет backend | Полный пакет API-тестов против реального PostgreSQL | Все `НФТ-1..НФТ-39` (k6, Playwright, `age`) | **Не выполнен** в ДЗ 10 (нет браузеров/инфраструктуры); срез `не начат` |
+
+**Сохранение результатов приёмки ДЗ 10:** красный и зелёный прогоны, а также `mypy`, сохраняются в каталоге `lab/lab10/evidence/`:
+* `pytest_red_collaboration.txt`, `pytest_green_collaboration.txt`, `mypy_green_collaboration.txt`;
+* `pytest_red_map_places.txt`, `pytest_green_map_places.txt`, `mypy_green_map_places.txt`.
+
