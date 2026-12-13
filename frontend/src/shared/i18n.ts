@@ -10,6 +10,7 @@ const ru = {
   login: 'Логин',
   email: 'Email',
   password: 'Пароль',
+  passwordHint: 'Пароль: от 12 до 128 символов',
   signIn: 'Войти',
   signUp: 'Зарегистрироваться',
   signOut: 'Выйти',

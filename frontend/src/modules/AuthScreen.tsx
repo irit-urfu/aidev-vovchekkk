@@ -51,6 +51,7 @@ export function AuthScreen(props: { onAuthenticated: (user: User) => void }): Re
           <Field label={t('email')} value={email} onChange={setEmail} type="email" required />
         ) : null}
         <Field label={t('password')} value={password} onChange={setPassword} type="password" required />
+        {mode === 'register' ? <p className="field-hint">{t('passwordHint')}</p> : null}
         <Button type="submit" loading={pending}>
           {mode === 'login' ? t('signIn') : t('signUp')}
         </Button>

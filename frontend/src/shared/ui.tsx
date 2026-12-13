@@ -69,6 +69,7 @@ export interface UiError {
   message: string;
   code?: string;
   requestId?: string;
+  fields?: { field: string; message: string }[];
 }
 
 export function ErrorDialog(props: { error: UiError | null; onClose: () => void }): ReactElement | null {
@@ -81,6 +82,13 @@ export function ErrorDialog(props: { error: UiError | null; onClose: () => void 
       <div className="modal">
         <h3>{t('errorTitle')}</h3>
         <p className="error-cause">{error.message}</p>
+        {error.fields !== undefined && error.fields.length > 0 ? (
+          <ul className="error-fields">
+            {error.fields.map((item) => (
+              <li key={item.field}>{item.message}</li>
+            ))}
+          </ul>
+        ) : null}
         <p className="error-action">{t('retryHint')}</p>
         {error.requestId !== undefined ? (
           <p className="error-request-id">ID запроса: {error.requestId}</p>
@@ -97,8 +105,17 @@ export function ErrorDialog(props: { error: UiError | null; onClose: () => void 
 
 export function toUiError(error: unknown): UiError {
   if (error instanceof Error) {
-    const withCode = error as Error & { code?: string; requestId?: string };
-    return { message: error.message, code: withCode.code, requestId: withCode.requestId };
+    const withCode = error as Error & {
+      code?: string;
+      requestId?: string;
+      fields?: { field: string; message: string }[];
+    };
+    return {
+      message: error.message,
+      code: withCode.code,
+      requestId: withCode.requestId,
+      fields: withCode.fields,
+    };
   }
   return { message: t('offlineHint') };
 }
