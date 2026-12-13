@@ -154,3 +154,22 @@ powershell -File scripts\backup_db.ps1 -DatabaseUrl "postgresql://postgres@local
 * **Внешние геосервисы** (Nominatim, Overpass) в тестах изолированы адаптерами; реальные сетевые вызовы выполняются только в рантайме.
 * **`frontend/dist` закоммичен** вынужденно (файл `.gitignore` защищён от правки агентом) — чтобы запуск по README работал без шага сборки. Секретов в артефактах нет.
 * Срез **`T-009`** (сквозная приёмка) переведён в статус `на проверке`; статус «готов» выставляет только автор проекта.
+
+## Развёртывание (Render + Neon)
+Проект — единый сервис: FastAPI раздаёт собранную статику SPA и обслуживает `/api/v1/*`.
+
+**Вариант A — деплой из GitHub-репозитория (если Render видит репозиторий).**
+1. Render → **New Web Service** → подключить GitHub и дать доступ к нужному репозиторию (для приватного org-репозитория требуется авторизация GitHub App для организации).
+2. Настройки: **Runtime** Python 3; **Branch** `lab10` (или `main`); **Build Command** `pip install -e .`; **Start Command** `python -m db.migrate && uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`; **Health Check Path** `/health/live`.
+3. Environment: `DATABASE_URL` (строка Neon с `?sslmode=require`), `POI_HMAC_SECRET` (≥16 символов), `TRUSTED_ORIGIN=https://<имя>.onrender.com`. `PORT` задавать не нужно — Render подставит сам.
+
+**Вариант B — деплой из Docker-образа (если репозиторий недоступен Render, форк запрещён).**
+1. Собрать и запушить образ:
+   ```bat
+   docker build -t <dockerhub-user>/tripflow:lab10 .
+   docker push <dockerhub-user>/tripflow:lab10
+   ```
+2. Render → **New Web Service** → **Existing Image** → `docker.io/<dockerhub-user>/tripflow:lab10`.
+3. Environment — те же три переменные, что выше (образ уже содержит `CMD` с миграциями и uvicorn).
+
+**Общее:** БД — Neon PostgreSQL (бесплатный проект); строка подключения обязана содержать `sslmode=require`. HTTPS даёт Render, поэтому cookie `__Host-tf_sid`/`tf_csrf` работают штатно. `TRUSTED_ORIGIN` должен точно совпадать с URL сервиса. Free-план Render и Neon засыпают — первый запрос после паузы может быть медленным (НФТ-23).
