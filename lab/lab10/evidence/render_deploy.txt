@@ -1,0 +1,50 @@
+# Доказательства прод-развёртывания (Render + Neon, Docker Hub), ДЗ 10
+
+Среда: Windows 11, Docker Desktop (docker:desktop-linux), Docker Hub user `vovchekkk`.
+Дата: 2026-12-13. Секреты (URL БД, токены) в файл не выносятся.
+
+## 1. Сборка образа (из корня проекта d:\Git\aidev-vovchekkk)
+$ docker build -t vovchekkk/tripflow:lab10 .
+...
+#11 [6/6] COPY frontend/dist ./frontend/dist
+#12 naming to docker.io/vovchekkk/tripflow:lab10 done
+#12 DONE
+
+## 2. Первая публикация в Docker Hub
+$ docker push vovchekkk/tripflow:lab10
+...
+lab10: digest: sha256:588fdf678853f7388a6bdd4b25b8b09a75b88ee64361138bc1da0c479beb6636 size: 856
+
+## 3. Первый деплой на Render (ДО исправления) — дефект readiness
+Логи Render:
+  Пропущена миграция 001_init.sql: уже применена      # подключение к Neon РАБОТАЕТ
+  Новых миграций нет
+  INFO:     Uvicorn running on http://0.0.0.0:10000
+  INFO:     127.0.0.1:33558 - "HEAD / HTTP/1.1" 200 OK
+  INFO:     10.231.24.93 - "GET /health/ready HTTP/1.1" 503 Service Unavailable   # <-- дефект
+
+Вывод: миграции подключаются к Neon успешно (psycopg.connect БЕЗ options), а пул приложения
+(psycopg_pool со стартовым параметром `options=-c statement_timeout=...`) соединение не открывает.
+Neon (прокси/PgBouncer) отклоняет `options` в стартовом пакете.
+
+## 4. Исправление
+- backend/app/shared/db.py  — таймауты НФТ-11/НФТ-13 выставляются командой SET в колбэке
+  `configure` пула (без стартового параметра `options`).
+- backend/app/modules/auth/router.py — в `health_ready` добавлено `logger.exception(...)`.
+- Коммит: b5777f8
+
+## 5. Регрессия после исправления (локально)
+$ .venv\Scripts\python.exe -m pytest -q
+186 passed, 195 warnings in 37.65s
+$ .venv\Scripts\python.exe -m mypy backend db
+Success: no issues found in 43 source files
+
+## 6. Образ после исправления
+$ docker build -t vovchekkk/tripflow:lab10 . && docker push vovchekkk/tripflow:lab10
+...
+lab10: digest: sha256:1dc66458b13ebf7e542c1f48850abc8f3878d1dcabf0ad58fcd6faed91c9f535 size: 856
+
+## 7. Статус проверки
+Финальный ответ 200 на /health/ready в среде Render ОЖИДАЕТ ручного редеплоя
+("Manual Deploy -> Deploy latest image") автором проекта.
+До подтверждения человеком статус — НЕ ПРОВЕРЕНО.

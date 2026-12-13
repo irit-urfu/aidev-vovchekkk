@@ -23,6 +23,7 @@ Node.js 22.22.2. Внешние геосервисы (Nominatim, Overpass) в т
 | `k6_smoke.txt` | `docker run ... grafana/k6 run tests/load/k6_smoke.js` | p(95)=166 мс, 0% ошибок, 780/780 checks |
 | `backup_age.txt` | `powershell -File scripts\backup_db.ps1 -DatabaseUrl <url>` | sha256 совпадают, `decrypt_matches_plain=True` |
 | `load_server_out.txt`, `load_server_err.txt` | лог uvicorn для нагрузочного прогона | — |
+| `render_deploy.txt` | `docker build`/`docker push` образа `vovchekkk/tripflow:lab10` + логи Render (прод-профиль) | дефект readiness `503` → исправление; digest `sha256:1dc66458…` |
 
 ## Коммиты TDD (красный → зелёный)
 
@@ -43,6 +44,15 @@ Node.js 22.22.2. Внешние геосервисы (Nominatim, Overpass) в т
 * Бэкап — `scripts/backup_db.ps1` (`pg_dump` + `age` v1.4.0 в Docker; ключ генерируется вне репозитория).
 * Найденный E2E дефект CSRF-bootstrap исправлен; регрессия — `tests/api/auth/test_csrf_bootstrap.py`.
 * Полные результаты T-009 — в `lab/lab10/report.md` §14 и [docs/testing.md](../../../docs/testing.md) §13.
+
+## Прод-развёртывание (Render + Neon)
+
+* Образ `docker.io/vovchekkk/tripflow:lab10` (публичный репозиторий Docker Hub).
+* Render Web Service из Docker-образа; переменные окружения `DATABASE_URL` (Neon, `?sslmode=require`),
+  `POI_HMAC_SECRET`, `TRUSTED_ORIGIN` — значения хранятся только в Render, не в репозитории.
+* Найденный в проде дефект readiness (Neon отклоняет стартовый параметр `options` в пуле соединений)
+  исправлен — коммит `b5777f8`; подробности — `lab/lab10/report.md` §15.
+* Полные команды и выводы — в `render_deploy.txt`.
 
 ## Сбои и отступления
 
