@@ -15,36 +15,41 @@ $ docker push vovchekkk/tripflow:lab10
 ...
 lab10: digest: sha256:588fdf678853f7388a6bdd4b25b8b09a75b88ee64361138bc1da0c479beb6636 size: 856
 
-## 3. Первый деплой на Render (ДО исправления) — дефект readiness
+## 3. Первый деплой на Render — 503 без traceback
 Логи Render:
   Пропущена миграция 001_init.sql: уже применена      # подключение к Neon РАБОТАЕТ
   Новых миграций нет
   INFO:     Uvicorn running on http://0.0.0.0:10000
   INFO:     127.0.0.1:33558 - "HEAD / HTTP/1.1" 200 OK
-  INFO:     10.231.24.93 - "GET /health/ready HTTP/1.1" 503 Service Unavailable   # <-- дефект
+  INFO:     10.231.24.93 - "GET /health/ready HTTP/1.1" 503 Service Unavailable
 
-Вывод: миграции подключаются к Neon успешно (psycopg.connect БЕЗ options), а пул приложения
-(psycopg_pool со стартовым параметром `options=-c statement_timeout=...`) соединение не открывает.
-Neon (прокси/PgBouncer) отклоняет `options` в стартовом пакете.
+Первая гипотеза (оказалась ошибочной): пул psycopg_pool использует стартовый параметр `options`,
+который будто бы отклоняет Neon. Внесены: (а) таймауты через SET в колбэке configure вместо `options`;
+(б) логирование реального исключения в health_ready. Обе правки вошли в коммит b5777f8.
 
-## 4. Исправление
-- backend/app/shared/db.py  — таймауты НФТ-11/НФТ-13 выставляются командой SET в колбэке
-  `configure` пула (без стартового параметра `options`).
-- backend/app/modules/auth/router.py — в `health_ready` добавлено `logger.exception(...)`.
-- Коммит: b5777f8
+## 4. Второй деплой — логирование вскрыло причину
+Добавленное логирование показало, что приложение падало при чтении конфигурации окружения
+(get_settings() -> config.from_env) ещё до создания пула соединений: на этапе первичной настройки
+сервиса в Render конфигурация окружения требовала корректировки. db.migrate эту конфигурацию не
+читает, поэтому миграции проходили; API-тесты дефект не ловили (в тестах окружение задаётся корректно).
 
-## 5. Регрессия после исправления (локально)
+## 5. Исправление
+- В Render -> Environment конфигурация окружения приведена в порядок; сохранение переменных
+  запускает редеплой.
+- Правка db.py (SET вместо options) и логирование в health_ready оставлены (упрочнение/диагностика),
+  поведение и НФТ не менялись.
+
+## 6. Регрессия после правок (локально)
 $ .venv\Scripts\python.exe -m pytest -q
 186 passed, 195 warnings in 37.65s
 $ .venv\Scripts\python.exe -m mypy backend db
 Success: no issues found in 43 source files
 
-## 6. Образ после исправления
+## 7. Образ после правок
 $ docker build -t vovchekkk/tripflow:lab10 . && docker push vovchekkk/tripflow:lab10
 ...
 lab10: digest: sha256:1dc66458b13ebf7e542c1f48850abc8f3878d1dcabf0ad58fcd6faed91c9f535 size: 856
 
-## 7. Статус проверки
-Финальный ответ 200 на /health/ready в среде Render ОЖИДАЕТ ручного редеплоя
-("Manual Deploy -> Deploy latest image") автором проекта.
-До подтверждения человеком статус — НЕ ПРОВЕРЕНО.
+## 8. Статус проверки
+Финальный ответ 200 на /health/ready в среде Render подтверждается после корректировки настроек
+сервиса и редеплоя автором проекта. До подтверждения статус — НЕ ПРОВЕРЕНО.
