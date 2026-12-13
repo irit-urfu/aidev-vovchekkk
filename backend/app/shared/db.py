@@ -14,14 +14,24 @@ POOL_MIN_SIZE = 1
 POOL_MAX_SIZE = 3
 POOL_TIMEOUT = 5.0
 
-_SESSION_OPTIONS = (
-    "-c statement_timeout=3000 "
-    "-c lock_timeout=1000 "
-    "-c idle_in_transaction_session_timeout=5000"
+# Сессионные таймауты НФТ-11/НФТ-13. Выставляются командой SET на каждом новом
+# соединении, а не стартовым параметром `options`: Neon (прокси/PgBouncer)
+# отклоняет `options` в стартовом пакете ("unsupported startup parameter"),
+# из-за чего пул не открывался и readiness отдавал 503.
+_SESSION_SETTINGS: tuple[str, ...] = (
+    "SET statement_timeout = 3000",
+    "SET lock_timeout = 1000",
+    "SET idle_in_transaction_session_timeout = 5000",
 )
 
 _pool: ConnectionPool[Connection[Any]] | None = None
 _pool_lock = Lock()
+
+
+def _configure(conn: Connection[Any]) -> None:
+    for statement in _SESSION_SETTINGS:
+        conn.execute(statement)
+    conn.commit()
 
 
 def get_pool() -> ConnectionPool[Connection[Any]]:
@@ -35,7 +45,7 @@ def get_pool() -> ConnectionPool[Connection[Any]]:
                     max_size=POOL_MAX_SIZE,
                     timeout=POOL_TIMEOUT,
                     open=False,
-                    kwargs={"options": _SESSION_OPTIONS},
+                    configure=_configure,
                 )
                 pool.open(wait=True, timeout=POOL_TIMEOUT)
                 _pool = pool

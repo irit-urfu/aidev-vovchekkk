@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import secrets
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -18,6 +19,8 @@ router = APIRouter(tags=["auth"])
 
 SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60
 _SERVICE_UNAVAILABLE_MESSAGE = "Сервис временно недоступен"
+
+logger = logging.getLogger(__name__)
 
 
 def _client_ip(request: Request) -> str:
@@ -114,6 +117,7 @@ def health_ready() -> dict[str, str]:
     try:
         service.ping_database()
     except Exception:
+        logger.exception("Readiness-проверка БД не прошла")
         raise AppError(
             503, "SERVICE_UNAVAILABLE", _SERVICE_UNAVAILABLE_MESSAGE
         ) from None
