@@ -12,9 +12,18 @@ from typing import Protocol, cast
 from backend.app.modules.map_places.schemas import Bbox
 from backend.app.shared.errors import AppError
 
-OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+# Список зеркал Overpass API: пробуем по порядку, пока одно не ответит (ФТ-35, НФТ-25).
+# osm.ch/osm.jp намеренно не включены — они содержат только региональные данные.
+OVERPASS_URLS: tuple[str, ...] = (
+    "https://overpass-api.de/api/interpreter",
+    "https://z.overpass-api.de/api/interpreter",
+    "https://lz4.overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+)
 TIMEOUT_SECONDS = 2.0
 MAX_RESULTS = 50
+USER_AGENT = "TripFlow/0.1 (educational project; Overpass API client)"
 _UNAVAILABLE_MESSAGE = (
     "Каталог мест временно недоступен. Попробуйте позже или добавьте место вручную"
 )
@@ -89,26 +98,35 @@ class HttpOverpassClient:
     """Прокси-клиент Overpass API; вызывается строго вне транзакций БД (НФТ-12)."""
 
     def search_pois(self, bbox: Bbox) -> list[OverpassPoi]:
+        body = urllib.parse.urlencode({"data": self._build_query(bbox)}).encode("utf-8")
+        for url in OVERPASS_URLS:
+            try:
+                raw = self._fetch(url, body)
+            except (urllib.error.URLError, TimeoutError, OSError):
+                continue
+            try:
+                data: object = json.loads(raw.decode("utf-8"))
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                continue
+            return _parse_elements(data)
+        raise AppError(502, "OVERPASS_UNAVAILABLE", _UNAVAILABLE_MESSAGE)
+
+    @staticmethod
+    def _build_query(bbox: Bbox) -> str:
         area = f"{bbox.min_lat},{bbox.min_lon},{bbox.max_lat},{bbox.max_lon}"
-        query = (
+        return (
             "[out:json][timeout:2];("
             f'node["amenity"]({area});'
             f'node["tourism"]({area});'
             f");out center {MAX_RESULTS};"
         )
-        body = urllib.parse.urlencode({"data": query}).encode("utf-8")
-        try:
-            with urllib.request.urlopen(
-                OVERPASS_URL, data=body, timeout=TIMEOUT_SECONDS
-            ) as response:
-                raw = bytes(response.read())
-        except (urllib.error.URLError, TimeoutError, OSError):
-            raise AppError(502, "OVERPASS_UNAVAILABLE", _UNAVAILABLE_MESSAGE) from None
-        try:
-            data: object = json.loads(raw.decode("utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            raise AppError(502, "OVERPASS_UNAVAILABLE", _UNAVAILABLE_MESSAGE) from None
-        return _parse_elements(data)
+
+    @staticmethod
+    def _fetch(url: str, body: bytes) -> bytes:
+        request = urllib.request.Request(url, data=body)
+        request.add_header("User-Agent", USER_AGENT)
+        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+            return bytes(response.read())
 
 
 def get_overpass_client() -> OverpassClient:
