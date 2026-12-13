@@ -69,6 +69,7 @@ export interface UiError {
   message: string;
   code?: string;
   requestId?: string;
+  status?: number;
   fields?: { field: string; message: string }[];
 }
 
@@ -77,19 +78,23 @@ export function ErrorDialog(props: { error: UiError | null; onClose: () => void 
   if (error === null) {
     return null;
   }
+  const fields = error.fields ?? [];
+  const hasFields = fields.length > 0;
+  const showRetryHint = !hasFields && (error.status === undefined || error.status >= 500);
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true">
       <div className="modal">
-        <h3>{t('errorTitle')}</h3>
-        <p className="error-cause">{error.message}</p>
-        {error.fields !== undefined && error.fields.length > 0 ? (
+        <h3>{hasFields ? t('validationTitle') : t('errorTitle')}</h3>
+        {hasFields ? (
           <ul className="error-fields">
-            {error.fields.map((item) => (
+            {fields.map((item) => (
               <li key={item.field}>{item.message}</li>
             ))}
           </ul>
-        ) : null}
-        <p className="error-action">{t('retryHint')}</p>
+        ) : (
+          <p className="error-cause">{error.message}</p>
+        )}
+        {showRetryHint ? <p className="error-action">{t('retryHint')}</p> : null}
         {error.requestId !== undefined ? (
           <p className="error-request-id">ID запроса: {error.requestId}</p>
         ) : null}
@@ -105,16 +110,18 @@ export function ErrorDialog(props: { error: UiError | null; onClose: () => void 
 
 export function toUiError(error: unknown): UiError {
   if (error instanceof Error) {
-    const withCode = error as Error & {
+    const withDetails = error as Error & {
       code?: string;
       requestId?: string;
+      status?: number;
       fields?: { field: string; message: string }[];
     };
     return {
       message: error.message,
-      code: withCode.code,
-      requestId: withCode.requestId,
-      fields: withCode.fields,
+      code: withDetails.code,
+      requestId: withDetails.requestId,
+      status: withDetails.status,
+      fields: withDetails.fields,
     };
   }
   return { message: t('offlineHint') };
