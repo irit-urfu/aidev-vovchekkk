@@ -1144,6 +1144,7 @@
 | `MAP-U-02` | ФТ-42 | Unit | `is_outside_city` от центра Рима: точка рядом (< 25 км) и точка далеко (> 25 км) | Рядом → `False`; далеко → `True` |
 | `MAP-U-03` | ФТ-37, БП-8 | Unit | `check_custom_limit` для `0`, `100`, `299` против `300` | Первые проходят; `300` → `AppError(409, "CUSTOM_PLACE_LIMIT_EXCEEDED")` |
 | `MAP-U-04` | НФТ-12 | Unit | `service.search_pois` с подменой `with_tx` на бросающий стаб | Клиент Overpass вызывается без открытия транзакции БД; константы `300`/`25 км` зафиксированы |
+| `MAP-U-05` | ФТ-35, НФТ-25 | Unit (`tests/unit/map_places/test_overpass_client.py`) | 1) первое зеркало бросает сетевую ошибку; 2) зеркало возвращает HTML-страницу ошибки; 3) все зеркала недоступны; 4) проверка заголовка запроса | 1–2) результат берётся со следующего зеркала; 3) `AppError(502, "OVERPASS_UNAVAILABLE")`; 4) отправляется `User-Agent` |
 | `MAP-A-01` | ФТ-35, ФТ-36 | API + DB (`tests/api/map_places/`) | `GET /trips/:id/pois?bbox=...` участником | `200`, `items` с `osmId`, координатами, `isOutsideCity`, подписанным `poiToken` |
 | `MAP-A-02` | ФТ-35 | API + DB | `GET .../pois?bbox=1,2,3` (3 числа) | `400 VALIDATION_FAILED` |
 | `MAP-A-03` | НФТ-10 | API + DB | `GET .../pois` посторонним пользователем | `403 FORBIDDEN` |
@@ -1160,7 +1161,7 @@
 | `MAP-A-14` | НФТ-25 | API + DB | `GET .../pois` при сбое Overpass (`FakeOverpassClient` возвращает ошибку) | `502 OVERPASS_UNAVAILABLE`; расписание не затронуто |
 | `MAP-A-15` | НФТ-5, НФТ-10 | API + DB | 1) `GET .../places` без сессии; 2) `POST`/`DELETE` без `X-CSRF-Token` | 1) `401 UNAUTHORIZED`; 2) `403 CSRF_FORBIDDEN`; состояние БД не изменено |
 
-**Покрытие по задачам ДЗ 10 (`T-005`):** основной случай — `MAP-A-01`, `MAP-A-05`, `MAP-A-06`; граничные — `MAP-U-01`, `MAP-U-03`, `MAP-A-09`, `MAP-A-12`; ошибочные — `MAP-A-02`, `MAP-A-07`, `MAP-A-08`, `MAP-A-11`, `MAP-A-14`, `MAP-A-15`; НФТ-12 — `MAP-U-04` (Overpass вне транзакции).
+**Покрытие по задачам ДЗ 10 (`T-005`):** основной случай — `MAP-A-01`, `MAP-A-05`, `MAP-A-06`; граничные — `MAP-U-01`, `MAP-U-03`, `MAP-A-09`, `MAP-A-12`; ошибочные — `MAP-A-02`, `MAP-A-07`, `MAP-A-08`, `MAP-A-11`, `MAP-A-14`, `MAP-A-15`; НФТ-12 — `MAP-U-04` (Overpass вне транзакции); устойчивость к падению отдельного зеркала Overpass (фолбэк + `User-Agent`) — `MAP-U-05`.
 
 **Соответствие ID кейсов и pytest-функций (трассируемость):**
 | ID | pytest-функции |
@@ -1169,6 +1170,7 @@
 | `MAP-U-02` | `test_is_outside_city` |
 | `MAP-U-03` | `test_check_custom_limit_ok`, `test_check_custom_limit_exceeded` |
 | `MAP-U-04` | `test_search_pois_calls_overpass_outside_tx`, `test_constants` |
+| `MAP-U-05` | `test_falls_back_to_next_mirror_on_network_error`, `test_falls_back_when_mirror_returns_html_error_page`, `test_raises_unavailable_when_all_mirrors_fail`, `test_sends_user_agent_header` |
 | `MAP-A-01` | `test_search_pois_success` |
 | `MAP-A-02` | `test_search_pois_invalid_bbox` |
 | `MAP-A-03` | `test_search_pois_outsider_forbidden` |

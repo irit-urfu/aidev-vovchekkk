@@ -234,6 +234,10 @@
    доступном зеркале `overpass.osm.ch` (тот же запрос по Цюриху — `50` элементов). При отказе Overpass
    приложение штатно деградирует: `502 OVERPASS_UNAVAILABLE`, карта и расписание продолжают работать
    (`ФТ-47`, `ФТ-48`, `НФТ-25`).
+   **Доработка по итогам аварии:** клиент перебирает список зеркал Overpass с фолбэком и отправляет
+   `User-Agent` ([`backend/app/modules/map_places/overpass_client.py`](../../backend/app/modules/map_places/overpass_client.py));
+   покрытие — `MAP-U-05` ([`tests/unit/map_places/test_overpass_client.py`](../../tests/unit/map_places/test_overpass_client.py),
+   красный коммит `00d705b` → зелёный `9590297`). Полный прогон после доработки — `190 passed`, `mypy` = 0.
 7. **Срез `T-009`** переведён в `на проверке`; статус `готов` выставляет только автор проекта.
 
 ---
