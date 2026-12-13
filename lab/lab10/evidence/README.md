@@ -18,6 +18,11 @@ Node.js 22.22.2. Внешние геосервисы (Nominatim, Overpass) в т
 | `mypy_final.txt` | `.venv\Scripts\python.exe -m mypy backend db` (финальная версия) | Success, 43 файла |
 | `frontend_build.txt` | `npm --prefix frontend run build` (`tsc --noEmit` + `vite build`) | built in 2.21s |
 | `server_smoke.txt` | запуск `.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000` + HTTP-пробы | health/live=200, root=200, me=401 |
+| `e2e_all.txt` | `cd tests\e2e && npx playwright test` (HTTPS-стенд, Chromium/Firefox/WebKit) | 15 passed |
+| `e2e_chromium.txt` | `npx playwright test --project=chromium` | 5 passed |
+| `k6_smoke.txt` | `docker run ... grafana/k6 run tests/load/k6_smoke.js` | p(95)=166 мс, 0% ошибок, 780/780 checks |
+| `backup_age.txt` | `powershell -File scripts\backup_db.ps1 -DatabaseUrl <url>` | sha256 совпадают, `decrypt_matches_plain=True` |
+| `load_server_out.txt`, `load_server_err.txt` | лог uvicorn для нагрузочного прогона | — |
 
 ## Коммиты TDD (красный → зелёный)
 
@@ -30,6 +35,14 @@ Node.js 22.22.2. Внешние геосервисы (Nominatim, Overpass) в т
 | `1f9d6e7` | ДЗ 10 (T-006..T-008): фронтенд SPA и раздача статики | фронтенд `frontend/**`, `_mount_spa` |
 
 Финальная версия фиксируется последним коммитом ветки `lab10` (см. `git rev-parse HEAD`).
+
+## Срез T-009 (E2E, нагрузка, бэкап)
+
+* E2E-набор — `tests/e2e/` (Playwright, HTTPS-стенд, база `tripflow_e2e`, `RATE_LIMIT_MULTIPLIER=1000`).
+* Нагрузка — `tests/load/k6_smoke.js` (k6 в Docker).
+* Бэкап — `scripts/backup_db.ps1` (`pg_dump` + `age` v1.4.0 в Docker; ключ генерируется вне репозитория).
+* Найденный E2E дефект CSRF-bootstrap исправлен; регрессия — `tests/api/auth/test_csrf_bootstrap.py`.
+* Полные результаты T-009 — в `lab/lab10/report.md` §14 и [docs/testing.md](../../../docs/testing.md) §13.
 
 ## Сбои и отступления
 

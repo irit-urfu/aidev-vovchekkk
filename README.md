@@ -124,8 +124,20 @@ npm --prefix frontend run build
 
 :: сборка фронтенда (type-check + сборка)
 npm --prefix frontend run build
+
+:: E2E Playwright (Chromium/Firefox/WebKit, HTTPS-стенд, база tripflow_e2e)
+createdb -U postgres tripflow_e2e
+npm --prefix tests/e2e install
+npx --prefix tests/e2e playwright install chromium firefox webkit
+cd tests\e2e && npx playwright test
+
+:: нагрузочный тест k6 (Docker; сервер должен быть запущен на хосте)
+docker run --rm -i -v "%CD%\tests\load:/scripts" grafana/k6 run -e BASE_URL=http://host.docker.internal:8000 -e ORIGIN=http://localhost:8000 /scripts/k6_smoke.js
+
+:: резервное копирование БД с шифрованием age (Docker + pg_dump)
+powershell -File scripts\backup_db.ps1 -DatabaseUrl "postgresql://postgres@localhost:5432/tripflow"
 ```
-Ожидаемый результат: `183 passed`, `mypy` → `Success: no issues found in 43 source files`. Тесты используют базу `tripflow_test` (переменная `TEST_DATABASE_URL`, по умолчанию `postgresql://postgres@localhost:5432/tripflow_test`).
+Ожидаемый результат: `186 passed`, `mypy` → `Success: no issues found in 43 source files`, E2E → `15 passed`. Тесты используют базу `tripflow_test` (переменная `TEST_DATABASE_URL`, по умолчанию `postgresql://postgres@localhost:5432/tripflow_test`), E2E — `tripflow_e2e` (переменная `E2E_DATABASE_URL`).
 
 ## Маршрут демонстрации (одна зафиксированная версия)
 1. **Регистрация и вход** (Р-1 → Р-2): создать аккаунт, войти, увидеть шапку с логином и кнопкой выхода.
@@ -137,8 +149,8 @@ npm --prefix frontend run build
 7. **Ошибки и ограничения**: показать отказ входа с неверным паролем (единая ошибка), запрет удаления используемого места (`409 PLACE_IN_USE`).
 
 ## Известные ограничения
-* **E2E/Playwright не выполнен**: нет установленных браузеров в тестовой среде. Клиентские ФТ (`ФТ-33`, `ФТ-34`, `ФТ-43`, `ФТ-45`, `ФТ-47`, `ФТ-48`, `ФТ-49`) реализованы в SPA и собираются, но не покрыты автотестами; статус — `не проверено (E2E)`.
-* **Нагрузочные НФТ (k6) и резервное копирование `age`** не проверялись — требуют внешней инфраструктуры (Render/Neon, GitHub Actions); вне границ ДЗ 10.
+* **E2E/Playwright выполнен частично**: покрыты вход/регистрация, создание и просмотр поездки, приглашение и принятие участника, доступность (360 px, axe-core) — `15 passed` в Chromium/Firefox/WebKit. **Не покрыты E2E** карта `Э-5` (`ФТ-33`, `ФТ-34`, `ФТ-47`, `ФТ-48`), шторка мест `Э-6` и интерактивное редактирование расписания `Э-4` — статус `не проверено (E2E)`.
+* **Нагрузочные НФТ и бэкап** проверены учебно на локальном стенде (k6: p(95)=166 мс, 0% ошибок; `pg_dump`+`age`: sha256 совпадают). Прод-профиль Render/Neon и суточный CI-регламент GitHub Actions не воспроизводились.
 * **Внешние геосервисы** (Nominatim, Overpass) в тестах изолированы адаптерами; реальные сетевые вызовы выполняются только в рантайме.
 * **`frontend/dist` закоммичен** вынужденно (файл `.gitignore` защищён от правки агентом) — чтобы запуск по README работал без шага сборки. Секретов в артефактах нет.
-* Срез **`T-009`** (сквозная E2E-приёмка) переведён в статус `не начат`; статус «готов» выставляет только автор проекта.
+* Срез **`T-009`** (сквозная приёмка) переведён в статус `на проверке`; статус «готов» выставляет только автор проекта.

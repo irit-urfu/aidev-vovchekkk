@@ -1193,10 +1193,45 @@
 |---|---|---|---|---|
 | **T-004: Collaboration (Блок 3)** | `COL-U-01..02` (вместимость `1+M+P<=20`, FSM приглашения) | `COL-A-01..12` (приглашение, состав, входящие, accept/reject/revoke, исключение/выход, TTL, security, лимит) | `НФТ-3` (20 инвайтов/сут), `НФТ-5` (CSRF), `НФТ-10` (IDOR), `БП-3` (запрет выхода владельца) | 100% тестов `COL-*` зелёные на реальном PostgreSQL; красный коммит предшествует реализации; регресс `auth`/`trips`/`schedule` отсутствует; `mypy` код 0 |
 | **T-005: Map-places (Блок 5)** | `MAP-U-01..04` (bbox, `isOutsideCity`, лимит 300, Overpass вне tx) | `MAP-A-01..15` (прокси POI, каталог, custom-места, удаление с `PLACE_IN_USE`, лимит, деградация, security) | `НФТ-3` (2 POI-поиска/мин), `НФТ-5` (CSRF), `НФТ-10` (IDOR), `НФТ-12` (Overpass вне tx), `НФТ-25` (деградация) | 100% тестов `MAP-*` зелёные; прокси Overpass изолирован от транзакций БД; удаление используемого места блокируется; `mypy` код 0 |
-| **T-006..T-008: Frontend SPA** | — (автотесты компонентов не создавались) | Сборка SPA: `npm --prefix frontend run build` (`tsc --noEmit` + `vite build`) | `НФТ-35`, `НФТ-36`, `НФТ-39` — требуют E2E (не выполнено) | Сборка зелёная; клиентские ФТ проверяются на этапе `T-009` (E2E), статус `на проверке` |
-| **T-009: E2E и финальная приёмка** | Полный регрессионный пакет backend | Полный пакет API-тестов против реального PostgreSQL | Все `НФТ-1..НФТ-39` (k6, Playwright, `age`) | **Не выполнен** в ДЗ 10 (нет браузеров/инфраструктуры); срез `не начат` |
+| **T-006..T-008: Frontend SPA** | — (автотесты компонентов не создавались) | Сборка SPA: `npm --prefix frontend run build` (`tsc --noEmit` + `vite build`); E2E — см. §13 | `НФТ-35`, `НФТ-36`, `НФТ-39` — проверены E2E (см. §13) | Сборка зелёная; клиентские сценарии входа/поездок/участников проверены E2E; статус `на проверке` |
+| **T-009: E2E и финальная приёмка** | Полный регрессионный пакет backend | Полный пакет API-тестов против реального PostgreSQL | E2E Playwright (Chromium/Firefox/WebKit), аудит axe-core, нагрузка k6, учебный бэкап `age` — см. §13 | E2E `15 passed`; k6 пороги пройдены; бэкап проверен; срез `на проверке` |
 
 **Сохранение результатов приёмки ДЗ 10:** красный и зелёный прогоны, а также `mypy`, сохраняются в каталоге `lab/lab10/evidence/`:
 * `pytest_red_collaboration.txt`, `pytest_green_collaboration.txt`, `mypy_green_collaboration.txt`;
 * `pytest_red_map_places.txt`, `pytest_green_map_places.txt`, `mypy_green_map_places.txt`.
+
+---
+
+### 13. Проверки среза `T-009`: E2E, доступность, нагрузка и бэкап (ДЗ 10)
+
+#### 13.1. E2E Playwright (`tests/e2e/`)
+* **Стенд:** `playwright.config.ts` поднимает uvicorn по **HTTPS** (self-signed, `ignoreHTTPSErrors`), база `tripflow_e2e`, `RATE_LIMIT_MULTIPLIER=1000`; `gen-cert.mjs` выпускает сертификат во временный каталог вне репозитория. HTTPS нужен, чтобы браузеры (особенно WebKit) сохраняли `Secure`-cookie `__Host-tf_sid`/`tf_csrf`.
+* **Команды:** `npm --prefix tests/e2e install` → `npx playwright install chromium firefox webkit` → `npx playwright test` (проекты Chromium/Firefox/WebKit).
+* **Кейсы (по одному на сценарий, все 3 браузера):**
+
+| ID | Сценарий / ФТ | Действие | Ожидаемый результат |
+|---|---|---|---|
+| `E2E-AUTH-01` | С-1.1, ФТ-1..ФТ-8 | регистрация → выход → повторный вход через UI | заголовок с логином; после выхода — форма входа |
+| `E2E-TRIP-01` | С-1.2–С-1.4, ФТ-9..ФТ-13 | создание поездки (геопоиск замокан), список, карточка с днями | поездка в списке; карточка с датами `2026-05-15`..`2026-05-18` |
+| `E2E-COL-01` | С-2/С-3, ФТ-18..ФТ-27 | владелец приглашает по логину; редактор принимает | приглашение в списке; поездка у редактора с ролью «Редактор» |
+| `E2E-A11Y-01` | НФТ-35, UI-1 | ширина 360 px на экранах входа и поездок | `scrollWidth − clientWidth ≤ 0` |
+| `E2E-A11Y-02` | НФТ-36 | `axe-core` на экране входа | 0 нарушений уровня `critical` |
+
+* **Результат:** `15 passed` (5 кейсов × 3 браузера), evidence — `lab/lab10/evidence/e2e_all.txt`.
+* **Не покрыто E2E:** карта `Э-5` (MapLibre GL, `ФТ-33`, `ФТ-34`, `ФТ-47`, `ФТ-48`), шторка мест `Э-6`, интерактивное редактирование расписания `Э-4`.
+
+#### 13.2. Нагрузочный тест k6 (`tests/load/k6_smoke.js`)
+* **Профиль:** 10 VU, 30 с, чтение `GET /health/live`, `GET /trips`, `GET /days/:date` после `setup` (регистрация + вход + создание поездки).
+* **Команда:** `docker run --rm -i -v "<repo>/tests/load:/scripts" grafana/k6 run -e BASE_URL=... /scripts/k6_smoke.js`.
+* **Пороги и результат:** `http_req_duration p(95)=165.86ms < 4000` ✓, `p(99)=1.24s < 8000` ✓, `http_req_failed=0.00% < 1%` ✓, checks `780/780`. Evidence — `lab/lab10/evidence/k6_smoke.txt`.
+* **Ограничение:** локальный стенд, а не прод Render/Neon; НФТ-20…НФТ-23 не воспроизводились.
+
+#### 13.3. Резервное копирование с шифрованием `age` (`scripts/backup_db.ps1`)
+* **Процедура:** `pg_dump` → шифрование `age -r <recipient>` (age v1.4.0 в контейнере alpine) → расшифровка `age -d -i age.key` → сверка sha256.
+* **Команда:** `powershell -File scripts\backup_db.ps1 -DatabaseUrl <url>`.
+* **Результат:** `plain_bytes=37905`, `encrypted_bytes=39564`, sha256 дампа и расшифровки совпадают, `decrypt_matches_plain=True`. Ключ `age.key` генерируется вне репозитория. Evidence — `lab/lab10/evidence/backup_age.txt`.
+* **Ограничение:** учебный прогон на локальной БД; суточный CI-регламент GitHub Actions (НФТ-29…НФТ-33) не воспроизводился.
+
+#### 13.4. Дефект, найденный E2E, и его исправление
+E2E выявил блокирующий дефект основного маршрута: анонимному гостю не выдавалась cookie `tf_csrf`, поэтому первая мутация (регистрация/вход) из браузера падала с `403 CSRF_FORBIDDEN`; кроме того, `logout` удалял `tf_csrf`, ломая повторный вход. **Исправлено:** выдача `tf_csrf` в middleware при её отсутствии ([`backend/app/main.py`](../backend/app/main.py)) и выпуск свежей `tf_csrf` при выходе ([`backend/app/modules/auth/router.py`](../backend/app/modules/auth/router.py)). Регрессия закрыта тестом [`tests/api/auth/test_csrf_bootstrap.py`](../tests/api/auth/test_csrf_bootstrap.py).
 

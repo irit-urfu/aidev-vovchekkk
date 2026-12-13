@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 import threading
 import time
 from collections.abc import Mapping
@@ -17,7 +18,7 @@ class RateLimitRule:
     window_seconds: int
 
 
-RATE_LIMIT_RULES: Mapping[str, RateLimitRule] = {
+_BASE_RATE_LIMIT_RULES: Mapping[str, RateLimitRule] = {
     "login_ip": RateLimitRule(limit=20, window_seconds=900),
     "login_failure": RateLimitRule(limit=5, window_seconds=900),
     "register_ip": RateLimitRule(limit=3, window_seconds=3600),
@@ -26,6 +27,22 @@ RATE_LIMIT_RULES: Mapping[str, RateLimitRule] = {
     "invites_owner": RateLimitRule(limit=20, window_seconds=86400),
     "poi_search_ip": RateLimitRule(limit=2, window_seconds=60),
     "invite_accept_ip": RateLimitRule(limit=30, window_seconds=60),
+}
+
+
+def _rate_limit_multiplier() -> int:
+    """Множитель порогов для тестовых стендов (E2E); по умолчанию 1 (НФТ-3)."""
+    raw = os.environ.get("RATE_LIMIT_MULTIPLIER", "1").strip()
+    try:
+        value = int(raw)
+    except ValueError:
+        return 1
+    return value if value >= 1 else 1
+
+
+RATE_LIMIT_RULES: Mapping[str, RateLimitRule] = {
+    name: RateLimitRule(rule.limit * _rate_limit_multiplier(), rule.window_seconds)
+    for name, rule in _BASE_RATE_LIMIT_RULES.items()
 }
 
 _MESSAGE = "Слишком много запросов. Повторите попытку позже"

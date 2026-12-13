@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import secrets
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -15,9 +16,12 @@ from backend.app.modules.collaboration.router import router as collaboration_rou
 from backend.app.modules.map_places.router import router as map_places_router
 from backend.app.modules.schedule.router import router as schedule_router
 from backend.app.modules.trips.router import router as trips_router
+from backend.app.shared.csrf import CSRF_COOKIE
 from backend.app.shared.db import close_pool
 from backend.app.shared.errors import AppError, app_error_response, register_exception_handlers
 from backend.app.shared.json_depth import check_body_size, check_json_depth
+
+CSRF_COOKIE_MAX_AGE_SECONDS = 7 * 24 * 60 * 60
 
 
 @asynccontextmanager
@@ -45,6 +49,16 @@ def create_app() -> FastAPI:
             return app_error_response(request, exc)
         response = await call_next(request)
         response.headers["X-Request-Id"] = request.state.request_id
+        if CSRF_COOKIE not in request.cookies:
+            response.set_cookie(
+                CSRF_COOKIE,
+                secrets.token_urlsafe(32),
+                max_age=CSRF_COOKIE_MAX_AGE_SECONDS,
+                httponly=False,
+                secure=True,
+                samesite="lax",
+                path="/",
+            )
         return response
 
     app.include_router(auth_router)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import secrets
+
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 
@@ -49,8 +51,17 @@ def _set_auth_cookies(response: Response, session_token: str, csrf_token: str) -
 
 
 def _clear_auth_cookies(response: Response) -> None:
+    """Удаляет сессию, но выдаёт свежий `tf_csrf` — гостю он нужен для входа."""
     response.delete_cookie(SESSION_COOKIE, path="/", secure=True)
-    response.delete_cookie(CSRF_COOKIE, path="/", secure=True)
+    response.set_cookie(
+        CSRF_COOKIE,
+        secrets.token_urlsafe(32),
+        max_age=SESSION_MAX_AGE_SECONDS,
+        httponly=False,
+        secure=True,
+        samesite="lax",
+        path="/",
+    )
 
 
 @router.post(
