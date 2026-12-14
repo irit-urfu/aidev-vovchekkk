@@ -137,7 +137,7 @@ docker run --rm -i -v "%CD%\tests\load:/scripts" grafana/k6 run -e BASE_URL=http
 :: резервное копирование БД с шифрованием age (Docker + pg_dump)
 powershell -File scripts\backup_db.ps1 -DatabaseUrl "postgresql://postgres@localhost:5432/tripflow"
 ```
-Ожидаемый результат: `186 passed`, `mypy` → `Success: no issues found in 43 source files`, E2E → `15 passed`. Тесты используют базу `tripflow_test` (переменная `TEST_DATABASE_URL`, по умолчанию `postgresql://postgres@localhost:5432/tripflow_test`), E2E — `tripflow_e2e` (переменная `E2E_DATABASE_URL`).
+Ожидаемый результат: `191 passed`, `mypy` → `Success: no issues found in 43 source files`, E2E → `18 passed`. Тесты используют базу `tripflow_test` (переменная `TEST_DATABASE_URL`, по умолчанию `postgresql://postgres@localhost:5432/tripflow_test`), E2E — `tripflow_e2e` (переменная `E2E_DATABASE_URL`).
 
 ## Маршрут демонстрации (одна зафиксированная версия)
 1. **Регистрация и вход** (Р-1 → Р-2): создать аккаунт, войти, увидеть шапку с логином и кнопкой выхода.
@@ -149,7 +149,7 @@ powershell -File scripts\backup_db.ps1 -DatabaseUrl "postgresql://postgres@local
 7. **Ошибки и ограничения**: показать отказ входа с неверным паролем (единая ошибка), запрет удаления используемого места (`409 PLACE_IN_USE`).
 
 ## Известные ограничения
-* **E2E/Playwright выполнен частично**: покрыты вход/регистрация, создание и просмотр поездки, приглашение и принятие участника, доступность (360 px, axe-core) — `15 passed` в Chromium/Firefox/WebKit. **Не покрыты E2E** карта `Э-5` (`ФТ-33`, `ФТ-34`, `ФТ-47`, `ФТ-48`), шторка мест `Э-6` и интерактивное редактирование расписания `Э-4` — статус `не проверено (E2E)`.
+* **E2E/Playwright**: покрыты вход/регистрация, создание/просмотр/переименование поездки, приглашение и принятие участника, каталог мест, расписание дня, карта `Э-5` (`FitBounds`, превью маркера, оффлайн-оверлей, `502`, `409 OCC`), доступность (360 px, touch-цели ≥ 44 px, axe-core, `Escape`) — `18 passed` в Chromium/Firefox/WebKit (`GET /geo/cities` и `GET /pois` замоканы через `page.route`).
 * **Нагрузочные НФТ и бэкап** проверены учебно на локальном стенде (k6: p(95)=166 мс, 0% ошибок; `pg_dump`+`age`: sha256 совпадают). Прод-профиль Render/Neon и суточный CI-регламент GitHub Actions не воспроизводились.
 * **Внешние геосервисы** (Nominatim, Overpass) в тестах изолированы адаптерами; реальные сетевые вызовы выполняются только в рантайме.
 * **`frontend/dist` закоммичен** вынужденно (файл `.gitignore` защищён от правки агентом) — чтобы запуск по README работал без шага сборки. Секретов в артефактах нет.

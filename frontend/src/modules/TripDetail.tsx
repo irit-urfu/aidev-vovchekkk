@@ -21,6 +21,7 @@ import { dayNumber, formatDayShort, formatRange } from '../shared/format';
 import type { DayResponse, MemberItem, TripCard } from '../shared/types';
 import { SchedulePanel } from './SchedulePanel';
 import { MapPanel } from './MapPanel';
+import type { MapViewport } from './MapPanel';
 import { PlacesPanel } from './PlacesPanel';
 import { MembersPanel } from './MembersPanel';
 
@@ -63,6 +64,7 @@ export function TripDetail(props: { tripId: string; currentUserLogin: string; on
 
   const [members, setMembers] = useState<MemberItem[]>([]);
   const [membersOpen, setMembersOpen] = useState(false);
+  const [mapView, setMapView] = useState<MapViewport | null>(null);
 
   const [renaming, setRenaming] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
@@ -304,21 +306,25 @@ export function TripDetail(props: { tripId: string; currentUserLogin: string; on
             onChanged={loadDay}
             embedded={false}
             onOpenSchedule={() => setMobileTab('schedule')}
+            onViewportChange={setMapView}
           />
         ) : null}
 
         {mobileTab === 'catalog' ? (
-          <PlacesPanel
-            tripId={trip.id}
-            trip={trip}
-            day={day}
-            asDrawer={false}
-            onClose={() => setMobileTab('schedule')}
-            onChanged={async () => {
-              await loadDay();
-              await loadTrip();
-            }}
-          />
+          <div className="trip-mobile-catalog">
+            <PlacesPanel
+              tripId={trip.id}
+              trip={trip}
+              day={day}
+              mapView={mapView}
+              asDrawer={false}
+              onClose={() => setMobileTab('schedule')}
+              onChanged={async () => {
+                await loadDay();
+                await loadTrip();
+              }}
+            />
+          </div>
         ) : null}
 
         <nav className="mobile-bottom-nav" aria-label={t('appName')}>
@@ -528,6 +534,7 @@ export function TripDetail(props: { tripId: string; currentUserLogin: string; on
             onChanged={loadDay}
             embedded
             onOpenSchedule={() => setDesktopTab('schedule')}
+            onViewportChange={setMapView}
           />
         </div>
       ) : (
@@ -539,6 +546,7 @@ export function TripDetail(props: { tripId: string; currentUserLogin: string; on
           onChanged={loadDay}
           embedded={false}
           onOpenSchedule={() => setDesktopTab('schedule')}
+          onViewportChange={setMapView}
         />
       )}
 
@@ -547,6 +555,7 @@ export function TripDetail(props: { tripId: string; currentUserLogin: string; on
           tripId={trip.id}
           trip={trip}
           day={day}
+          mapView={mapView}
           asDrawer
           onClose={() => setCatalogOpen(false)}
           onChanged={async () => {

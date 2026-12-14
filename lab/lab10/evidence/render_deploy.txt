@@ -39,17 +39,20 @@ lab10: digest: sha256:588fdf678853f7388a6bdd4b25b8b09a75b88ee64361138bc1da0c479b
 - Правка db.py (SET вместо options) и логирование в health_ready оставлены (упрочнение/диагностика),
   поведение и НФТ не менялись.
 
-## 6. Регрессия после правок (локально)
-$ .venv\Scripts\python.exe -m pytest -q
-186 passed, 195 warnings in 37.65s
+## 6. Регрессия после финальных правок (локально, 2026-12-14)
+$ .venv\Scripts\python.exe -m pytest -v
+191 passed, 196 warnings in 22.79s
 $ .venv\Scripts\python.exe -m mypy backend db
 Success: no issues found in 43 source files
+$ npm --prefix frontend run build
+tsc --noEmit && vite build -> built in 2.47s
+$ Push-Location tests\e2e; npx playwright test
+18 passed (2.8m)
 
-## 7. Образ после правок
+## 7. Финальный образ после правок (2026-12-14)
 $ docker build -t vovchekkk/tripflow:lab10 . && docker push vovchekkk/tripflow:lab10
 ...
-lab10: digest: sha256:1dc66458b13ebf7e542c1f48850abc8f3878d1dcabf0ad58fcd6faed91c9f535 size: 856
+lab10: digest: sha256:68b6c6e2afae5e9a4fb721f28afcf4af4c149237471782437e1724196d1755e1 size: 856
 
 ## 8. Статус проверки
-Финальный ответ 200 на /health/ready в среде Render подтверждается после корректировки настроек
-сервиса и редеплоя автором проекта. До подтверждения статус — НЕ ПРОВЕРЕНО.
+Финальный ответ 200 на /health/ready в среде Render подтверждается после редеплоя нового образа автором проекта. До подтверждения статус на живом Render — НЕ ПРОВЕРЕНО.

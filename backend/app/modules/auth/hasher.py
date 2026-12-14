@@ -54,6 +54,7 @@ class PasswordHasher:
                 429,
                 "RATE_LIMITED",
                 _OVERFLOW_MESSAGE,
+                extra={"retryAfterSeconds": RETRY_AFTER_SECONDS},
                 headers={"Retry-After": str(RETRY_AFTER_SECONDS)},
             )
         try:

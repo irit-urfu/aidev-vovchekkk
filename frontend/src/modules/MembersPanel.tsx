@@ -123,12 +123,12 @@ export function MembersPanel(props: {
       mobileTitle={t('membersShort')}
       mobileFullscreen
       maxWidth={560}
-      badge={<Badge tone="sand">{`${totalCount} из 20`}</Badge>}
+      badge={<Badge tone="sand">{t('membersCountRange', { n: totalCount })}</Badge>}
       onClose={onClose}
     >
       <div className="row row--between mobile-only">
         <span style={{ fontSize: 14, color: 'var(--ink)' }}>{t('tripRoster')}</span>
-        <Badge tone="sand">{`${totalCount} из 20`}</Badge>
+        <Badge tone="sand">{t('membersCountRange', { n: totalCount })}</Badge>
       </div>
 
       {limitReached ? <AlertBanner tone="error">{t('memberLimitBanner')}</AlertBanner> : null}

@@ -40,6 +40,20 @@ function projectPoints(activities: ActivityItem[]): { x: number; y: number }[] {
   }));
 }
 
+export interface MapViewport {
+  zoom: number;
+  bbox: string;
+}
+
+function viewportFromCenter(lon: number, lat: number, zoom: number): MapViewport {
+  const halfSpan = Math.max(0.01, Math.min(0.4, 360 / Math.pow(2, zoom + 4)));
+  const minLon = (lon - halfSpan).toFixed(6);
+  const minLat = Math.max(-85, lat - halfSpan).toFixed(6);
+  const maxLon = (lon + halfSpan).toFixed(6);
+  const maxLat = Math.min(85, lat + halfSpan).toFixed(6);
+  return { zoom, bbox: `${minLon},${minLat},${maxLon},${maxLat}` };
+}
+
 export function MapPanel(props: {
   trip: TripCard;
   day: DayResponse | null;
@@ -48,6 +62,7 @@ export function MapPanel(props: {
   onChanged: () => Promise<void>;
   embedded?: boolean;
   onOpenSchedule?: () => void;
+  onViewportChange?: (viewport: MapViewport) => void;
 }): ReactElement {
   const {
     trip,
@@ -57,15 +72,49 @@ export function MapPanel(props: {
     onChanged,
     embedded = false,
     onOpenSchedule,
+    onViewportChange,
   } = props;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const markersRef = useRef<maplibregl.Marker[]>([]);
+  const markersRef = useRef<{ id: string; marker: maplibregl.Marker; element: HTMLButtonElement }[]>([]);
+  const selectedIdRef = useRef<string | null>(selectedActivityId);
+  const onSelectRef = useRef(onSelectActivity);
+  const onViewportRef = useRef(onViewportChange);
   const [degraded, setDegraded] = useState<boolean>(() => !hasWebGL());
   const [offlineMap, setOfflineMap] = useState<boolean>(() => !navigator.onLine);
+  const [fallbackZoom, setFallbackZoom] = useState<number>(MIN_POI_ZOOM);
   const [retryKey, setRetryKey] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<UiError | null>(null);
+
+  useEffect(() => {
+    selectedIdRef.current = selectedActivityId;
+  }, [selectedActivityId]);
+
+  useEffect(() => {
+    onSelectRef.current = onSelectActivity;
+  }, [onSelectActivity]);
+
+  useEffect(() => {
+    onViewportRef.current = onViewportChange;
+  }, [onViewportChange]);
+
+  const emitMapViewport = useCallback((map: maplibregl.Map): void => {
+    const bounds = map.getBounds();
+    const sw = bounds.getSouthWest();
+    const ne = bounds.getNorthEast();
+    onViewportRef.current?.({
+      zoom: map.getZoom(),
+      bbox: `${sw.lng.toFixed(6)},${sw.lat.toFixed(6)},${ne.lng.toFixed(6)},${ne.lat.toFixed(6)}`,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!degraded || offlineMap) {
+      return;
+    }
+    onViewportRef.current?.(viewportFromCenter(trip.cityLon, trip.cityLat, fallbackZoom));
+  }, [degraded, offlineMap, trip.cityLat, trip.cityLon, fallbackZoom]);
 
   useEffect(() => {
     const onOffline = (): void => setOfflineMap(true);
@@ -98,6 +147,9 @@ export function MapPanel(props: {
       setDegraded(true);
       return;
     }
+    map.on('load', () => emitMapViewport(map));
+    map.on('moveend', () => emitMapViewport(map));
+    map.on('zoomend', () => emitMapViewport(map));
     map.on('error', () => {
       if (!navigator.onLine) {
         setOfflineMap(true);
@@ -106,17 +158,23 @@ export function MapPanel(props: {
       }
     });
     mapRef.current = map;
+    emitMapViewport(map);
     return () => {
       map.remove();
       mapRef.current = null;
     };
-  }, [trip.cityLat, trip.cityLon, offlineMap, degraded, retryKey]);
+  }, [trip.cityLat, trip.cityLon, offlineMap, degraded, retryKey, emitMapViewport]);
 
   const activities = day?.activities ?? [];
 
   const fitBounds = useCallback((): void => {
     const map = mapRef.current;
-    if (map === null || activities.length === 0) {
+    if (map === null) {
+      return;
+    }
+    if (activities.length === 0) {
+      map.jumpTo({ center: [trip.cityLon, trip.cityLat], zoom: MIN_POI_ZOOM });
+      emitMapViewport(map);
       return;
     }
     const coordinates = activities.map(
@@ -126,8 +184,8 @@ export function MapPanel(props: {
       (acc, point) => acc.extend(point),
       new maplibregl.LngLatBounds(coordinates[0], coordinates[0]),
     );
-    map.fitBounds(bounds, { padding: 64, maxZoom: 15 });
-  }, [activities]);
+    map.fitBounds(bounds, { padding: 40, maxZoom: 14 });
+  }, [activities, trip.cityLon, trip.cityLat, emitMapViewport]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -135,21 +193,22 @@ export function MapPanel(props: {
       return;
     }
     const apply = (): void => {
-      markersRef.current.forEach((marker) => marker.remove());
+      markersRef.current.forEach((item) => item.marker.remove());
       markersRef.current = activities.map((activity, index) => {
         const element = document.createElement('button');
         element.type = 'button';
         element.className =
-          selectedActivityId === activity.id ? 'marker marker--active' : 'marker';
+          selectedIdRef.current === activity.id ? 'marker marker--active' : 'marker';
         element.textContent = String(index + 1);
         element.setAttribute('aria-label', activity.placeName);
         element.addEventListener('click', (event) => {
           event.stopPropagation();
-          onSelectActivity(selectedActivityId === activity.id ? null : activity.id);
+          onSelectRef.current(selectedIdRef.current === activity.id ? null : activity.id);
         });
-        return new maplibregl.Marker({ element })
+        const marker = new maplibregl.Marker({ element })
           .setLngLat([activity.lon, activity.lat])
           .addTo(map);
+        return { id: activity.id, marker, element };
       });
 
       const coordinates = activities.map(
@@ -178,8 +237,11 @@ export function MapPanel(props: {
           (acc, point) => acc.extend(point),
           new maplibregl.LngLatBounds(coordinates[0], coordinates[0]),
         );
-        map.fitBounds(bounds, { padding: 64, maxZoom: 15 });
+        map.fitBounds(bounds, { padding: 40, maxZoom: 14 });
+      } else {
+        map.jumpTo({ center: [trip.cityLon, trip.cityLat], zoom: MIN_POI_ZOOM });
       }
+      emitMapViewport(map);
     };
 
     if (map.isStyleLoaded()) {
@@ -187,7 +249,13 @@ export function MapPanel(props: {
     } else {
       map.once('load', apply);
     }
-  }, [activities, selectedActivityId, degraded, offlineMap, onSelectActivity]);
+  }, [activities, trip.cityLat, trip.cityLon, degraded, offlineMap, emitMapViewport]);
+
+  useEffect(() => {
+    markersRef.current.forEach(({ id, element }) => {
+      element.className = id === selectedActivityId ? 'marker marker--active' : 'marker';
+    });
+  }, [selectedActivityId, degraded]);
 
   const selectedActivity = useMemo(
     () => activities.find((item) => item.id === selectedActivityId) ?? null,
@@ -287,14 +355,33 @@ export function MapPanel(props: {
               </button>
             );
           })}
-          <div className="map-controls">
-            <button type="button" className="map-ctrl" aria-label="Увеличить масштаб" disabled>
+          <div className="map-controls" onClick={(event) => event.stopPropagation()}>
+            <button
+              type="button"
+              className="map-ctrl"
+              aria-label={t('zoomInMap')}
+              disabled={fallbackZoom >= 18}
+              onClick={() => setFallbackZoom((prev) => Math.min(18, prev + 1))}
+            >
               +
             </button>
-            <button type="button" className="map-ctrl" aria-label="Уменьшить масштаб" disabled>
+            <button
+              type="button"
+              className="map-ctrl"
+              aria-label={t('zoomOutMap')}
+              disabled={fallbackZoom <= 10}
+              onClick={() => setFallbackZoom((prev) => Math.max(10, prev - 1))}
+            >
               −
             </button>
-            <button type="button" className="map-fit" onClick={() => onSelectActivity(null)}>
+            <button
+              type="button"
+              className="map-fit"
+              onClick={() => {
+                setFallbackZoom(MIN_POI_ZOOM);
+                onSelectActivity(null);
+              }}
+            >
               {t('fitBounds')}
             </button>
           </div>
@@ -306,7 +393,7 @@ export function MapPanel(props: {
             <button
               type="button"
               className="map-ctrl"
-              aria-label="Увеличить масштаб"
+              aria-label={t('zoomInMap')}
               onClick={() => mapRef.current?.zoomIn()}
             >
               +
@@ -314,7 +401,7 @@ export function MapPanel(props: {
             <button
               type="button"
               className="map-ctrl"
-              aria-label="Уменьшить масштаб"
+              aria-label={t('zoomOutMap')}
               onClick={() => mapRef.current?.zoomOut()}
             >
               −
@@ -393,7 +480,10 @@ export function MapPanel(props: {
             </div>
           ) : null}
           <div className="secondary" style={{ fontSize: 12, lineHeight: '17px' }}>
-            {selectedActivity.visitTime ?? '—'} · Активность №{selectedActivity.sortOrder} в расписании дня
+            {t('activityOrderLine', {
+              time: selectedActivity.visitTime ?? '—',
+              order: selectedActivity.sortOrder,
+            })}
           </div>
           <div className="row" style={{ gap: 8, marginTop: 4 }}>
             <Button variant="outline" onClick={onOpenSchedule ?? (() => onSelectActivity(null))}>

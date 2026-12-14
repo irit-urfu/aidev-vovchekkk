@@ -24,6 +24,7 @@ import {
   IconX,
 } from '../shared/icons';
 import type { DayResponse, PlaceItem, PoiItem, TripCard } from '../shared/types';
+import type { MapViewport } from './MapPanel';
 
 type Tab = 'saved' | 'search';
 
@@ -37,11 +38,12 @@ export function PlacesPanel(props: {
   tripId: string;
   trip: TripCard;
   day: DayResponse | null;
+  mapView?: MapViewport | null;
   onChanged: () => Promise<void>;
   onClose?: () => void;
   asDrawer?: boolean;
 }): ReactElement {
-  const { tripId, trip, day, onChanged, onClose, asDrawer = true } = props;
+  const { tripId, trip, day, mapView, onChanged, onClose, asDrawer = true } = props;
   const [tab, setTab] = useState<Tab>('saved');
   const [places, setPlaces] = useState<PlaceItem[]>([]);
   const [pois, setPois] = useState<PoiItem[]>([]);
@@ -56,6 +58,8 @@ export function PlacesPanel(props: {
   const [osmUnavailable, setOsmUnavailable] = useState(false);
   const [placeInUseError, setPlaceInUseError] = useState(false);
   const [placeLimitReached, setPlaceLimitReached] = useState(false);
+  const [occWarning, setOccWarning] = useState(false);
+  const [coordError, setCoordError] = useState<string | null>(null);
   const [error, setError] = useState<UiError | null>(null);
 
   useEffect(() => {
@@ -76,9 +80,8 @@ export function PlacesPanel(props: {
     try {
       const result = await api.places(tripId);
       setPlaces(result.items);
-      if (result.items.length >= 300) {
-        setPlaceLimitReached(true);
-      }
+      const customTotal = result.items.filter((item) => item.origin === 'custom').length;
+      setPlaceLimitReached(customTotal >= 300);
     } catch (caught) {
       setError(toUiError(caught));
     }
@@ -92,6 +95,7 @@ export function PlacesPanel(props: {
     setPending(true);
     setError(null);
     setPlaceInUseError(false);
+    setOccWarning(false);
     try {
       await action();
       await load();
@@ -105,6 +109,9 @@ export function PlacesPanel(props: {
         setPlaceInUseError(true);
       } else if (ui.code === 'CUSTOM_PLACE_LIMIT_EXCEEDED') {
         setPlaceLimitReached(true);
+      } else if (ui.status === 409 || ui.code === 'DAY_VERSION_CONFLICT') {
+        setOccWarning(true);
+        await onChanged();
       } else {
         setError(ui);
       }
@@ -123,15 +130,20 @@ export function PlacesPanel(props: {
     );
   };
 
+  const poiZoomOk = mapView === undefined || mapView === null || mapView.zoom >= 13;
+
   const searchPois = async (): Promise<void> => {
-    if (poiRateSeconds > 0 || pending) {
+    if (poiRateSeconds > 0 || pending || !poiZoomOk) {
       return;
     }
     setPending(true);
     setError(null);
     setOsmUnavailable(false);
+    setOccWarning(false);
     const delta = 0.06;
-    const bbox = `${trip.cityLon - delta},${trip.cityLat - delta},${trip.cityLon + delta},${trip.cityLat + delta}`;
+    const bbox =
+      mapView?.bbox ??
+      `${trip.cityLon - delta},${trip.cityLat - delta},${trip.cityLon + delta},${trip.cityLat + delta}`;
     try {
       const result = await api.pois(tripId, bbox);
       setPois(result.items);
@@ -158,6 +170,7 @@ export function PlacesPanel(props: {
     const key = globalThis.crypto?.randomUUID?.() ?? String(Date.now());
     setPending(true);
     setError(null);
+    setOccWarning(false);
     api
       .addActivity(tripId, day.dayDate, { poiToken: poi.poiToken, expectedDayVersion: day.dayVersion }, key)
       .then(async () => {
@@ -165,13 +178,33 @@ export function PlacesPanel(props: {
         await load();
         await onChanged();
       })
-      .catch((caught) => setError(toUiError(caught)))
+      .catch(async (caught) => {
+        const ui = toUiError(caught);
+        if (ui.status === 409 || ui.code === 'DAY_VERSION_CONFLICT') {
+          setOccWarning(true);
+          await onChanged();
+        } else {
+          setError(ui);
+        }
+      })
       .finally(() => setPending(false));
   };
 
   const createCustom = async (): Promise<void> => {
     const latitude = Number(lat);
     const longitude = Number(lon);
+    if (
+      !Number.isFinite(latitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      !Number.isFinite(longitude) ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      setCoordError(t('coordsInvalid'));
+      return;
+    }
+    setCoordError(null);
     await run(async () => {
       await api.createPlace(tripId, name.trim(), latitude, longitude);
       setName('');
@@ -195,7 +228,11 @@ export function PlacesPanel(props: {
     );
   }, [pois, searchQuery]);
 
-  const limitActive = placeLimitReached || places.length >= 300;
+  const customCount = useMemo(
+    () => places.filter((item) => item.origin === 'custom').length,
+    [places],
+  );
+  const limitActive = placeLimitReached || customCount >= 300;
 
   const content = (
     <div className={asDrawer ? 'drawer' : 'stack'} role={asDrawer ? 'dialog' : undefined} aria-label={t('catalogTitle')}>
@@ -252,6 +289,7 @@ export function PlacesPanel(props: {
 
       {tab === 'saved' ? (
         <>
+          {occWarning ? <AlertBanner tone="warning">{t('occConflict')}</AlertBanner> : null}
           {placeInUseError ? <AlertBanner tone="error">{t('placeInUseBanner')}</AlertBanner> : null}
           {limitActive ? <AlertBanner tone="warning">{t('placeLimitBanner')}</AlertBanner> : null}
 
@@ -322,7 +360,7 @@ export function PlacesPanel(props: {
           {limitActive ? (
             <div className="row row--between" style={{ fontSize: 14, lineHeight: '20px' }}>
               <span>{t('savedPlacesCountLabel')}</span>
-              <span>{places.length} / 300</span>
+              <span>{t('savedPlacesRange', { n: customCount })}</span>
             </div>
           ) : null}
 
@@ -332,24 +370,31 @@ export function PlacesPanel(props: {
                 label={t('placeName')}
                 value={name}
                 onChange={setName}
-                placeholder="Отель Artemis"
+                placeholder={t('customPlacePlaceholder')}
               />
               <div className="grid-2">
                 <TextField
                   label={t('latitude')}
                   value={lat}
-                  onChange={setLat}
+                  onChange={(value) => {
+                    setLat(value);
+                    setCoordError(null);
+                  }}
                   placeholder="41.9028"
                   inputMode="decimal"
                 />
                 <TextField
                   label={t('longitude')}
                   value={lon}
-                  onChange={setLon}
+                  onChange={(value) => {
+                    setLon(value);
+                    setCoordError(null);
+                  }}
                   placeholder="12.4964"
                   inputMode="decimal"
                 />
               </div>
+              {coordError !== null ? <AlertBanner tone="error">{coordError}</AlertBanner> : null}
               <p className="field__hint">{t('coordsRangeHint')}</p>
               <div className="row row--between">
                 <Button variant="ghost" onClick={() => setCustomOpen(false)}>
@@ -413,30 +458,38 @@ export function PlacesPanel(props: {
             </>
           ) : osmUnavailable ? (
             <>
+              {occWarning ? <AlertBanner tone="warning">{t('occConflict')}</AlertBanner> : null}
               <AlertBanner tone="error">{t('osmUnavailableBanner')}</AlertBanner>
               <span style={{ fontSize: 14, fontWeight: 500 }}>{t('customPlace')}</span>
               <TextField
                 label={t('placeName')}
                 value={name}
                 onChange={setName}
-                placeholder="Отель Artemis"
+                placeholder={t('customPlacePlaceholder')}
               />
               <div className="grid-2">
                 <TextField
                   label={t('latitude')}
                   value={lat}
-                  onChange={setLat}
+                  onChange={(value) => {
+                    setLat(value);
+                    setCoordError(null);
+                  }}
                   placeholder="41.9028"
                   inputMode="decimal"
                 />
                 <TextField
                   label={t('longitude')}
                   value={lon}
-                  onChange={setLon}
+                  onChange={(value) => {
+                    setLon(value);
+                    setCoordError(null);
+                  }}
                   placeholder="12.4964"
                   inputMode="decimal"
                 />
               </div>
+              {coordError !== null ? <AlertBanner tone="error">{coordError}</AlertBanner> : null}
               <p className="field__hint">{t('coordsRangeHint')}</p>
               <div className="grow" />
               <Button
@@ -450,6 +503,8 @@ export function PlacesPanel(props: {
             </>
           ) : (
             <>
+              {occWarning ? <AlertBanner tone="warning">{t('occConflict')}</AlertBanner> : null}
+              {!poiZoomOk ? <AlertBanner tone="warning">{t('zoomIn')}</AlertBanner> : null}
               <div className="row" style={{ gap: 6 }}>
                 <IconInfo size={14} style={{ color: 'var(--muted)' }} />
                 <span style={{ fontSize: 13, color: 'var(--secondary)' }}>
@@ -495,7 +550,7 @@ export function PlacesPanel(props: {
                 variant={poiRateSeconds > 0 ? 'ghost' : 'outline'}
                 block
                 onClick={() => void searchPois()}
-                disabled={pending || poiRateSeconds > 0}
+                disabled={pending || poiRateSeconds > 0 || !poiZoomOk}
               >
                 <IconSearch size={16} />
                 <span>{t('searchOnMapBtn')}</span>

@@ -1,62 +1,22 @@
-# Доказательства приёмки ДЗ 10 (TripFlow)
+# Реестр артефактов проверки (`lab/lab10/evidence/`), ДЗ 10
 
-Каталог содержит полный неизменённый вывод прогонов и команды их получения. Тестовая среда:
-Windows 11, Python 3.12.10 (venv `.venv`), PostgreSQL 18 (`localhost:5432`), база `tripflow_test`,
-Node.js 22.22.2. Внешние геосервисы (Nominatim, Overpass) в тестах изолированы тестовыми адаптерами.
+Все артефакты проверены на ветке `lab10` (финальная сверка: `2026-12-14`, локальный стенд Windows 11, PostgreSQL 18, Docker Desktop). Секреты (строки подключения, пароли, ключи, URL) не включаются.
 
-## Команды
-
-| Файл | Команда | Итог |
+| Файл | Назначение и команда | Результат / статус |
 |---|---|---|
-| `pytest_red_collaboration.txt` | `.venv\Scripts\python.exe -m pytest tests/unit/collaboration tests/api/collaboration` (до реализации, заглушки `501 NOT_IMPLEMENTED`) | 30 failed, 5 passed |
-| `pytest_green_collaboration.txt` | `.venv\Scripts\python.exe -m pytest` (после реализации `collaboration`) | 153 passed |
-| `mypy_green_collaboration.txt` | `.venv\Scripts\python.exe -m mypy backend db` | Success, 37 файлов |
-| `pytest_red_map_places.txt` | `.venv\Scripts\python.exe -m pytest tests/unit/map_places tests/api/map_places` (до реализации, заглушки `501 NOT_IMPLEMENTED`) | 27 failed, 3 passed |
-| `pytest_green_map_places.txt` | `.venv\Scripts\python.exe -m pytest` (после реализации `map_places`) | 183 passed |
-| `mypy_green_map_places.txt` | `.venv\Scripts\python.exe -m mypy backend db` | Success, 43 файла |
-| `pytest_final.txt` | `.venv\Scripts\python.exe -m pytest -v` (финальная версия) | 183 passed |
-| `mypy_final.txt` | `.venv\Scripts\python.exe -m mypy backend db` (финальная версия) | Success, 43 файла |
-| `frontend_build.txt` | `npm --prefix frontend run build` (`tsc --noEmit` + `vite build`) | built in 2.21s |
-| `server_smoke.txt` | запуск `.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000` + HTTP-пробы | health/live=200, root=200, me=401 |
-| `e2e_all.txt` | `cd tests\e2e && npx playwright test` (HTTPS-стенд, Chromium/Firefox/WebKit) | 15 passed |
-| `e2e_chromium.txt` | `npx playwright test --project=chromium` | 5 passed |
-| `k6_smoke.txt` | `docker run ... grafana/k6 run tests/load/k6_smoke.js` | p(95)=166 мс, 0% ошибок, 780/780 checks |
-| `backup_age.txt` | `powershell -File scripts\backup_db.ps1 -DatabaseUrl <url>` | sha256 совпадают, `decrypt_matches_plain=True` |
-| `load_server_out.txt`, `load_server_err.txt` | лог uvicorn для нагрузочного прогона | — |
-| `render_deploy.txt` | `docker build`/`docker push` образа `vovchekkk/tripflow:lab10` + логи Render (прод-профиль) | дефект readiness `503` → исправление; digest `sha256:1dc66458…` |
-
-## Коммиты TDD (красный → зелёный)
-
-| Коммит | Сообщение | Что фиксирует |
-|---|---|---|
-| `05bd70e` | ДЗ 10 (T-004): тесты collaboration до реализации (красный коммит) | тесты + заглушки `collaboration` |
-| `2eaf23c` | ДЗ 10 (T-004): реализация модуля collaboration и доказательства зелёного прогона | реализация `collaboration` |
-| `b544264` | ДЗ 10 (T-005): тесты map-places до реализации (красный коммит) | тесты + заглушки `map_places` |
-| `e4d0c23` | ДЗ 10 (T-005): реализация модуля map-places и доказательства зелёного прогона | реализация `map_places` |
-| `1f9d6e7` | ДЗ 10 (T-006..T-008): фронтенд SPA и раздача статики | фронтенд `frontend/**`, `_mount_spa` |
-
-Финальная версия фиксируется последним коммитом ветки `lab10` (см. `git rev-parse HEAD`).
-
-## Срез T-009 (E2E, нагрузка, бэкап)
-
-* E2E-набор — `tests/e2e/` (Playwright, HTTPS-стенд, база `tripflow_e2e`, `RATE_LIMIT_MULTIPLIER=1000`).
-* Нагрузка — `tests/load/k6_smoke.js` (k6 в Docker).
-* Бэкап — `scripts/backup_db.ps1` (`pg_dump` + `age` v1.4.0 в Docker; ключ генерируется вне репозитория).
-* Найденный E2E дефект CSRF-bootstrap исправлен; регрессия — `tests/api/auth/test_csrf_bootstrap.py`.
-* Полные результаты T-009 — в `lab/lab10/report.md` §14 и [docs/testing.md](../../../docs/testing.md) §13.
-
-## Прод-развёртывание (Render + Neon)
-
-* Образ `docker.io/vovchekkk/tripflow:lab10` (публичный репозиторий Docker Hub).
-* Render Web Service из Docker-образа; переменные окружения `DATABASE_URL` (Neon, `?sslmode=require`),
-  `POI_HMAC_SECRET`, `TRUSTED_ORIGIN` — значения хранятся только в Render, не в репозитории.
-* Найденный в проде дефект readiness (Neon отклоняет стартовый параметр `options` в пуле соединений)
-  исправлен — коммит `b5777f8`; подробности — `lab/lab10/report.md` §15.
-* Полные команды и выводы — в `render_deploy.txt`.
-
-## Сбои и отступления
-
-* Красные прогоны содержат `501 NOT_IMPLEMENTED` / `NotImplementedError` — падение происходит из-за
-  отсутствия поведения, а не из-за ошибок импорта или сбора тестов.
-* Независимое ревью (отдельная сессия, режим `ask`) не смогло самостоятельно воспроизвести прогоны —
-  в режиме без правок нет инструмента выполнения команд; выводы ревью основаны на этих сохранённых файлах.
+| `pytest_red_collaboration.txt` | Красный TDD-прогон среза `T-004` (`2026-12-12`) | Ожидаемые падения до реализации |
+| `pytest_green_collaboration.txt` | Зелёный прогон среза `T-004` (`2026-12-12`) | Все тесты `collaboration` пройдены |
+| `mypy_green_collaboration.txt` | Проверка типов после `T-004` (`2026-12-12`) | `Success: no issues found` |
+| `pytest_red_map_places.txt` | Красный TDD-прогон среза `T-005` (`2026-12-12`) | Ожидаемые падения до реализации |
+| `pytest_green_map_places.txt` | Зелёный прогон среза `T-005` (`2026-12-12`) | Все тесты `map_places` пройдены |
+| `mypy_green_map_places.txt` | Проверка типов после `T-005` (`2026-12-12`) | `Success: no issues found` |
+| `server_stdout.txt`, `server_stderr.txt` | Первичный лог запуска uvicorn (`2026-12-12`) | Без ошибок старта |
+| `k6_smoke.txt`, `load_server_*.txt` | Нагрузочный тест `k6_smoke.js` (`2026-12-13`, 10 VU, 30 с) | `p(95)=165.86ms`, `p(99)=1.24s`, `0%` ошибок, `780/780` checks |
+| `backup_age.txt` | Репетиция бэкапа `scripts/backup_db.ps1` (`2026-12-13`, `pg_dump` -> `age` -> расшифровка) | `plain_bytes=37905`, `sha256` совпадают (`decrypt_matches_plain=True`) |
+| `frontend_build.txt` | Сборка SPA (`npm --prefix frontend run build`, `2026-12-14`) | `tsc --noEmit && vite build`, 47 модулей, `built in 2.47s` |
+| `mypy_final.txt` | Проверка типов (`.venv\Scripts\python.exe -m mypy backend db`, `2026-12-14`) | `Success: no issues found in 43 source files` |
+| `pytest_final.txt` | Полный регресс backend (`.venv\Scripts\python.exe -m pytest -v`, `2026-12-14`) | `191 passed, 196 warnings in 22.79s` (unit + API на `tripflow_test`) |
+| `server_smoke.txt` | Smoke live uvicorn (`GET /health/live`, `GET /`, `GET /api/v1/me`, `2026-12-14`) | `200 {"status":"ok"}`, `200` SPA, `401 UNAUTHORIZED` |
+| `e2e_chromium.txt` | Playwright E2E в Chromium (`npx playwright test --project=chromium`, `2026-12-14`) | `6 passed (38.5s)` (`auth`, `trips`, `collaboration`, `schedule_map`, `accessibility` ×2) |
+| `e2e_all.txt` | Полный Playwright E2E по HTTPS (Chromium/Firefox/WebKit, `2026-12-14`) | `18 passed (2.8m)` (6 сценариев × 3 браузера, `tripflow_e2e`) |
+| `render_deploy.txt` | Сборка/публикация Docker `vovchekkk/tripflow:lab10` + диагностика 503 на Render (`2026-12-13`..`2026-12-14`) | Финальный образ `digest: sha256:68b6c6e2afae5e9a4fb721f28afcf4af4c149237471782437e1724196d1755e1`; на живом Render `/health/ready` не перепроверялся (`НЕ ПРОВЕРЕНО`) |

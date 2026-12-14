@@ -43,27 +43,35 @@ export function TripsScreen(props: {
 }): ReactElement {
   const { invites, onOpenInvites, onOpenTrip } = props;
   const [trips, setTrips] = useState<TripListItem[] | null>(null);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loadError, setLoadError] = useState<UiError | null>(null);
   const [creating, setCreating] = useState(false);
   const [membersTrip, setMembersTrip] = useState<TripCard | null>(null);
 
-  const load = useCallback(async (): Promise<void> => {
+  const load = useCallback(async (targetPage = page): Promise<void> => {
     setLoadError(null);
     try {
-      const result = await api.listTrips(1);
+      const result = await api.listTrips(targetPage);
+      if (result.items.length === 0 && targetPage > 1 && result.total > 0) {
+        setPage(targetPage - 1);
+        return;
+      }
       setTrips(result.items);
+      setTotal(result.total);
     } catch (caught) {
       setLoadError(toUiError(caught));
       setTrips([]);
     }
-  }, []);
+  }, [page]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void load(page);
+  }, [load, page]);
 
   const invite = invites !== null && invites.length > 0 ? invites[0] : null;
   const inviteCount = invites?.length ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / 20));
 
   return (
     <div className="stack stack--lg">
@@ -75,7 +83,7 @@ export function TripsScreen(props: {
               ? t('tripsLoadingSub')
               : loadError !== null
                 ? t('tripsSub')
-                : `${t('tripsSub')} · ${trips.length}`}
+                : `${t('tripsSub')} · ${total}`}
           </p>
         </div>
 
@@ -157,17 +165,42 @@ export function TripsScreen(props: {
           }
         />
       ) : (
-        <div className="grid-cards">
-          {trips.map((trip) => (
-            <TripCardView
-              key={trip.id}
-              trip={trip}
-              onOpen={() => onOpenTrip(trip.id)}
-              onOpenMembers={(card) => setMembersTrip(card)}
-              onChanged={load}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid-cards">
+            {trips.map((trip) => (
+              <TripCardView
+                key={trip.id}
+                trip={trip}
+                onOpen={() => onOpenTrip(trip.id)}
+                onOpenMembers={(card) => setMembersTrip(card)}
+                onChanged={() => load(page)}
+              />
+            ))}
+          </div>
+          {totalPages > 1 ? (
+            <div className="pagination">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+              >
+                {t('prevPage')}
+              </Button>
+              <span className="secondary" style={{ fontSize: 13 }}>
+                {t('pageOf', { page, total: totalPages })}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= totalPages}
+                onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+              >
+                {t('nextPage')}
+              </Button>
+            </div>
+          ) : null}
+        </>
       )}
 
       {creating ? (
@@ -277,7 +310,7 @@ function TripCardView(props: {
           <>
             <Avatars names={memberNames.slice(0, 3)} ownerName={ownerName} />
             <span>
-              {count} {plural(count, ['участник', 'участника', 'участников'])}
+              {count} {plural(count, [t('memberOne'), t('memberFew'), t('memberMany')])}
             </span>
           </>
         )}
@@ -292,7 +325,7 @@ function TripCardView(props: {
         </button>
 
         <div className="menu-wrap" ref={menuRef}>
-          <IconButton ariaLabel="Меню поездки" onClick={() => setMenuOpen((prev) => !prev)}>
+          <IconButton ariaLabel={t('tripMenuLabel')} onClick={() => setMenuOpen((prev) => !prev)}>
             <IconMenu size={18} />
           </IconButton>
           {menuOpen ? (
@@ -389,22 +422,35 @@ function RenameDialog(props: {
 }): ReactElement {
   const { trip, onClose, onRenamed, onError } = props;
   const [title, setTitle] = useState(trip.title);
+  const [titleError, setTitleError] = useState<string | undefined>(undefined);
+  const [conflict, setConflict] = useState(false);
   const [pending, setPending] = useState(false);
 
   const submit = async (): Promise<void> => {
+    const trimmed = title.trim();
+    if (trimmed === '') {
+      setTitleError(t('tripTitleRequired'));
+      return;
+    }
     setPending(true);
+    setConflict(false);
     try {
-      await api.renameTrip(trip.id, title, trip.version);
+      await api.renameTrip(trip.id, trimmed, trip.version);
       await onRenamed();
     } catch (caught) {
-      onError(toUiError(caught));
+      const ui = toUiError(caught);
+      if (ui.status === 409 || ui.code === 'TRIP_VERSION_CONFLICT') {
+        setConflict(true);
+      } else {
+        onError(ui);
+      }
       setPending(false);
     }
   };
 
   return (
     <Modal
-      title="Переименовать поездку"
+      title={t('renameTripTitle')}
       onClose={onClose}
       footer={
         <div className="modal__actions modal__actions--end" style={{ width: '100%' }}>
@@ -412,12 +458,22 @@ function RenameDialog(props: {
             {t('cancel')}
           </Button>
           <Button loading={pending} onClick={() => void submit()}>
-            Сохранить
+            {t('save')}
           </Button>
         </div>
       }
     >
-      <TextField label={t('tripTitle')} value={title} onChange={setTitle} required />
+      {conflict ? <AlertBanner tone="warning">{t('tripVersionConflict')}</AlertBanner> : null}
+      <TextField
+        label={t('tripTitle')}
+        value={title}
+        onChange={(value) => {
+          setTitle(value);
+          setTitleError(undefined);
+        }}
+        error={titleError}
+        required
+      />
     </Modal>
   );
 }
@@ -475,16 +531,16 @@ function CreateTripDialog(props: {
     }
     const local: Record<string, string> = {};
     if (title.trim().length === 0) {
-      local.title = 'Введите название поездки';
+      local.title = t('tripTitleRequired');
     }
     if (city === null) {
       local.city = t('citySearch');
     }
     if (startDate === '') {
-      local.startDate = 'Укажите дату начала';
+      local.startDate = t('startDateRequired');
     }
     if (endDate === '') {
-      local.endDate = 'Укажите дату окончания';
+      local.endDate = t('endDateRequired');
     } else if (endBeforeStart) {
       local.endDate = t('endDateBeforeStart');
     }

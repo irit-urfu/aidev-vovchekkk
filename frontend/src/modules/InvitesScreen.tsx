@@ -71,7 +71,7 @@ export function InvitesScreen(props: {
 
   const activeInvites = invites.filter((item) => !revokedIds[item.inviteId]);
   const activeCount = activeInvites.length;
-  const newWord = plural(activeCount, ['новое', 'новых', 'новых']);
+  const newWord = plural(activeCount, [t('invitesNewOne'), t('invitesNewMany'), t('invitesNewMany')]);
 
   return (
     <div className="stack stack--lg">
@@ -80,11 +80,11 @@ export function InvitesScreen(props: {
           <h1 className="h1">{t('invitesTitle')}</h1>
           <span className="secondary desktop-only" style={{ fontSize: 14 }}>
             {activeCount === 0 && invites.length > 0
-              ? `${t('invitesSub')} · 0 активных`
+              ? `${t('invitesSub')} · ${t('activeInvitesZero')}`
               : `${t('invitesSub')} · ${activeCount}`}
           </span>
           <span className="secondary mobile-only" style={{ fontSize: 13 }}>
-            {activeCount} {newWord} {plural(activeCount, ['приглашение', 'приглашения', 'приглашений'])}
+            {activeCount} {newWord} {plural(activeCount, [t('invitesOne'), t('invitesFew'), t('invitesMany')])}
           </span>
         </div>
         {activeCount > 0 ? (

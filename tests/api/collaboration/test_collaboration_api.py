@@ -102,7 +102,7 @@ def test_create_invite_requires_owner(client: TestClient, seed: SeedData) -> Non
 def test_create_invite_rate_limit(
     client: TestClient, seed: SeedData, db_conn: Connection[Any]
 ) -> None:
-    """21-й инвайт за сутки от владельца отклоняется с 429 (НФТ-3)."""
+    """21-е приглашение за сутки от владельца отклоняется с 429 (НФТ-3)."""
     trip_ids = [create_trip(db_conn, owner_id=seed.owner_id) for _ in range(21)]
     statuses = []
     for trip_id in trip_ids:
@@ -179,7 +179,6 @@ def test_list_incoming_invites(
     assert item["startDate"] == "2026-05-15"
     assert item["endDate"] == "2026-05-18"
     assert item["ownerLogin"] == "vovchekkk"
-    assert isinstance(item["expiresAt"], str) and item["expiresAt"]
 
     # Посторонний пользователь не видит чужих приглашений.
     other = client.get(
@@ -452,3 +451,22 @@ def test_invite_login_is_case_insensitive(client: TestClient, seed: SeedData) ->
     resp = _invite(client, seed, "PETYA")
     assert resp.status_code == 201, resp.text
     assert resp.json()["inviteeLogin"] == "petya"
+
+
+def test_list_incoming_invites_includes_expires_at(
+    client: TestClient, seed: SeedData, db_conn: Connection[Any]
+) -> None:
+    create_invite(
+        db_conn,
+        trip_id=seed.trip_id,
+        inviter_id=seed.owner_id,
+        invitee_id=seed.invitee_id,
+    )
+    resp = client.get(
+        "/api/v1/invites",
+        cookies=auth_cookies(seed.invitee_token, seed.invitee_csrf),
+    )
+    assert resp.status_code == 200, resp.text
+    items = resp.json()["items"]
+    assert len(items) == 1
+    assert isinstance(items[0]["expiresAt"], str) and items[0]["expiresAt"]

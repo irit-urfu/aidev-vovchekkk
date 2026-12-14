@@ -1,5 +1,5 @@
-import { useEffect, useId, useState } from 'react';
-import type { ReactElement, ReactNode } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { ReactElement, ReactNode, RefObject } from 'react';
 import { t } from './i18n';
 import {
   IconAlertCircle,
@@ -328,6 +328,63 @@ interface ModalProps {
   mobileTitle?: string;
 }
 
+function useDialogFocus(onClose: () => void, active = true): RefObject<HTMLDivElement> {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!active) {
+      return;
+    }
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const node = ref.current;
+    if (node !== null) {
+      const focusable = node.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+      );
+      if (focusable.length > 0) {
+        focusable[0].focus();
+      } else {
+        node.focus();
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab' || node === null) {
+        return;
+      }
+      const focusable = Array.from(
+        node.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusable.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [active, onClose]);
+
+  return ref;
+}
+
 export function Modal(props: ModalProps): ReactElement {
   const {
     title,
@@ -341,9 +398,13 @@ export function Modal(props: ModalProps): ReactElement {
     mobileFullscreen = false,
     mobileTitle,
   } = props;
+  const dialogRef = useDialogFocus(onClose);
+
   return (
     <div className={mobileFullscreen ? 'overlay overlay--mobile-full' : 'overlay'} role="dialog" aria-modal="true">
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className={mobileFullscreen ? 'modal modal--mobile-full' : 'modal'}
         style={{ maxWidth }}
       >
@@ -397,9 +458,16 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
     confirmIcon,
     showDangerBadge = true,
   } = props;
+  const dialogRef = useDialogFocus(onClose);
+
   return (
     <div className="overlay" role="dialog" aria-modal="true">
-      <div className="modal modal--confirm" style={{ maxWidth: subjectCard !== undefined ? 560 : 480 }}>
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="modal modal--confirm"
+        style={{ maxWidth: subjectCard !== undefined ? 560 : 480 }}
+      >
         {showDangerBadge && subjectCard === undefined ? (
           <span className="danger-icon">
             <IconTrash size={22} />
@@ -521,6 +589,7 @@ export interface UiError {
 
 export function ErrorDialog(props: { error: UiError | null; onClose: () => void }): ReactElement | null {
   const { error, onClose } = props;
+  const dialogRef = useDialogFocus(onClose, error !== null);
   if (error === null) {
     return null;
   }
@@ -529,7 +598,7 @@ export function ErrorDialog(props: { error: UiError | null; onClose: () => void 
   const showRetryHint = !hasFields && (error.status === undefined || error.status >= 500);
   return (
     <div className="overlay" role="dialog" aria-modal="true">
-      <div className="modal" style={{ maxWidth: 480 }}>
+      <div ref={dialogRef} tabIndex={-1} className="modal" style={{ maxWidth: 480 }}>
         <div className="modal__head">
           <h2 className="h2">{hasFields ? t('validationTitle') : t('errorTitle')}</h2>
           <IconButton ariaLabel={t('close')} onClick={onClose}>
@@ -547,7 +616,9 @@ export function ErrorDialog(props: { error: UiError | null; onClose: () => void 
         )}
         {showRetryHint ? <p className="field__hint">{t('retryHint')}</p> : null}
         {error.requestId !== undefined ? (
-          <p className="field__hint">ID запроса: {error.requestId}</p>
+          <p className="field__hint">
+            {t('requestIdLabel')}: {error.requestId}
+          </p>
         ) : null}
         <div className="modal__actions modal__actions--end">
           <Button variant="outline" onClick={onClose}>

@@ -136,7 +136,7 @@ export function App(): ReactElement {
           <span className="logo__word">tripflow</span>
         </button>
 
-        <nav className="topnav" aria-label="Основная навигация">
+        <nav className="topnav" aria-label={t('mainNavLabel')}>
           <button
             type="button"
             className={view === 'trips' ? 'navlink navlink--active' : 'navlink'}
@@ -199,7 +199,7 @@ export function App(): ReactElement {
         )}
       </main>
 
-      <nav className="mobile-bottom-nav" aria-label="Нижняя навигация">
+      <nav className="mobile-bottom-nav" aria-label={t('bottomNavLabel')}>
         <button
           type="button"
           className={

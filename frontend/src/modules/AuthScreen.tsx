@@ -219,7 +219,7 @@ export function AuthScreen(props: { onAuthenticated: (user: User) => void }): Re
               <button
                 type="button"
                 className="input__action"
-                aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                aria-label={showPassword ? t('hidePassword') : t('showPassword')}
                 onClick={() => setShowPassword((prev) => !prev)}
                 disabled={disabled}
               >

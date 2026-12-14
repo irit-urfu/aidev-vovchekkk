@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import type {
   AddActivityPayload,
   CreateTripPayload,
@@ -30,7 +31,7 @@ export class ApiError extends Error {
   readonly retryAfterSeconds?: number;
 
   constructor(status: number, body: ApiErrorBody, retryAfterHeader?: string | null) {
-    super(body.message || 'Ошибка запроса');
+    super(body.message || t('requestFailed'));
     this.name = 'ApiError';
     this.status = status;
     this.code = body.error || 'ERROR';
