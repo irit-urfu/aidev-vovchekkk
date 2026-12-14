@@ -81,6 +81,7 @@ class RateLimiter:
             429,
             "RATE_LIMITED",
             _MESSAGE,
+            extra={"retryAfterSeconds": retry_after},
             headers={"Retry-After": str(retry_after)},
         )
 

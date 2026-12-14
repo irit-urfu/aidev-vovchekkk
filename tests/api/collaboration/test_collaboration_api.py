@@ -179,6 +179,7 @@ def test_list_incoming_invites(
     assert item["startDate"] == "2026-05-15"
     assert item["endDate"] == "2026-05-18"
     assert item["ownerLogin"] == "vovchekkk"
+    assert isinstance(item["expiresAt"], str) and item["expiresAt"]
 
     # Посторонний пользователь не видит чужих приглашений.
     other = client.get(

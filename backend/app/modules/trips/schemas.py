@@ -141,6 +141,8 @@ class TripListItem(BaseModel):
     end_date: date
     version: int
     role: str
+    member_logins: list[str] = Field(default_factory=list)
+    owner_login: str | None = None
 
 
 class TripListResponse(BaseModel):

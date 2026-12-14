@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, field_validator
 from pydantic.alias_generators import to_camel
@@ -84,6 +84,7 @@ class IncomingInviteItem(ResponseModel):
     start_date: date
     end_date: date
     owner_login: str
+    expires_at: datetime
 
 
 class IncomingInvitesResponse(ResponseModel):

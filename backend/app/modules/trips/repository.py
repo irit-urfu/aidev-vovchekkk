@@ -149,6 +149,30 @@ def count_trips_for_user(conn: Connection[Any], user_id: UUID) -> int:
     return 0 if row is None else int(row[0])
 
 
+def list_members_for_trips(
+    conn: Connection[Any], trip_ids: list[UUID]
+) -> dict[UUID, tuple[list[str], str | None]]:
+    if not trip_ids:
+        return {}
+    rows = conn.execute(
+        "SELECT m.trip_id, u.login, m.role "
+        "FROM trip_members m JOIN users u ON u.id = m.user_id "
+        "WHERE m.trip_id = ANY(%s) ORDER BY m.joined_at ASC",
+        (trip_ids,),
+    ).fetchall()
+    result: dict[UUID, tuple[list[str], str | None]] = {}
+    for row in rows:
+        trip_id: UUID = row[0]
+        login = str(row[1])
+        role = str(row[2])
+        logins, owner = result.get(trip_id, ([], None))
+        logins.append(login)
+        if role == "owner":
+            owner = login
+        result[trip_id] = (logins, owner)
+    return result
+
+
 def rename_trip(
     conn: Connection[Any],
     *,

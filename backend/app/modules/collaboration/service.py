@@ -107,6 +107,7 @@ def list_incoming_invites(user: AuthContext) -> IncomingInvitesResponse:
                 start_date=row.start_date,
                 end_date=row.end_date,
                 owner_login=row.owner_login,
+                expires_at=row.expires_at,
             )
             for row in rows
         ]

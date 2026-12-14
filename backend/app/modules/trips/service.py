@@ -88,6 +88,9 @@ def list_trips(user_id: UUID, page: int) -> TripListResponse:
             conn, user_id, limit=PAGE_SIZE, offset=offset
         )
         total = repository.count_trips_for_user(conn, user_id)
+        members_by_trip = repository.list_members_for_trips(
+            conn, [row.id for row in rows]
+        )
     return TripListResponse(
         items=[
             TripListItem(
@@ -98,6 +101,8 @@ def list_trips(user_id: UUID, page: int) -> TripListResponse:
                 end_date=row.end_date,
                 version=row.version,
                 role=row.role,
+                member_logins=members_by_trip.get(row.id, ([], None))[0],
+                owner_login=members_by_trip.get(row.id, ([], None))[1],
             )
             for row in rows
         ],

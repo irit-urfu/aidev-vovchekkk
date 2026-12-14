@@ -39,6 +39,7 @@ class IncomingInviteRow:
     start_date: date
     end_date: date
     owner_login: str
+    expires_at: datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,7 +162,7 @@ def list_incoming_invites(
     conn: Connection[Any], invitee_id: UUID
 ) -> list[IncomingInviteRow]:
     rows = conn.execute(
-        "SELECT i.id, i.trip_id, t.title, t.city_name, t.start_date, t.end_date, u.login "
+        "SELECT i.id, i.trip_id, t.title, t.city_name, t.start_date, t.end_date, u.login, i.expires_at "
         "FROM trip_invites i "
         "JOIN trips t ON t.id = i.trip_id "
         "JOIN users u ON u.id = i.inviter_id "
@@ -178,6 +179,7 @@ def list_incoming_invites(
             start_date=row[4],
             end_date=row[5],
             owner_login=str(row[6]),
+            expires_at=row[7],
         )
         for row in rows
     ]
