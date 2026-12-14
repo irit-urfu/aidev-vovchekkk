@@ -19,11 +19,11 @@ export function uniqueEmail(login: string): string {
 
 export async function register(page: Page, login: string, email: string): Promise<void> {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Нет учётной записи? Зарегистрируйтесь' }).click();
+  await page.getByRole('tab', { name: 'Регистрация' }).click();
   await page.getByLabel('Логин').fill(login);
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Пароль').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Зарегистрироваться' }).click();
+  await page.getByLabel('Пароль', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Создать аккаунт' }).click();
 }
 
 export async function mockGeo(page: Page, name = 'Rome, Italy'): Promise<void> {
@@ -38,11 +38,11 @@ export async function mockGeo(page: Page, name = 'Rome, Italy'): Promise<void> {
 
 export async function createTrip(page: Page, title: string): Promise<void> {
   await page.getByRole('button', { name: 'Новая поездка' }).click();
-  await page.getByLabel('Название поездки').fill(title);
-  await page.getByLabel('Город').fill('Rome');
-  await page.getByRole('button', { name: 'Найти город' }).click();
-  await page.getByRole('button', { name: 'Rome, Italy' }).click();
-  await page.getByLabel('Дата начала').fill('2026-05-15');
-  await page.getByLabel('Дата окончания').fill('2026-05-18');
-  await page.getByRole('button', { name: 'Создать' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Название поездки').fill(title);
+  await dialog.getByLabel('Город назначения').fill('Rome');
+  await dialog.getByRole('option', { name: 'Rome, Italy' }).click();
+  await dialog.getByLabel('Дата начала').fill('2026-05-15');
+  await dialog.getByLabel('Дата окончания').fill('2026-05-18');
+  await dialog.getByRole('button', { name: 'Создать поездку' }).click();
 }

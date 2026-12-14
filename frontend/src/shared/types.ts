@@ -31,6 +31,8 @@ export interface TripListItem {
   endDate: string;
   version: number;
   role: 'owner' | 'editor';
+  memberLogins?: string[];
+  ownerLogin?: string | null;
 }
 
 export interface TripListResponse {
@@ -114,6 +116,7 @@ export interface IncomingInviteItem {
   startDate: string;
   endDate: string;
   ownerLogin: string;
+  expiresAt?: string;
 }
 
 export interface AddActivityPayload {

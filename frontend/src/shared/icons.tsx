@@ -1,10 +1,5 @@
 import type { ReactElement, SVGProps } from 'react';
 
-/**
- * Набор иконок «Trail» из бренд-борда TripFlow: 20×20, обводка 1.8,
- * скруглённые концы и соединения, только контуры. Цвет — currentColor.
- */
-
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 
 function Svg({ size = 20, children, ...rest }: IconProps & { children: ReactElement | ReactElement[] }): ReactElement {
@@ -27,7 +22,6 @@ function Svg({ size = 20, children, ...rest }: IconProps & { children: ReactElem
   );
 }
 
-/** Логотип-знак: squircle с линией маршрута и янтарной точкой. */
 export function LogoMark({ size = 26 }: { size?: number }): ReactElement {
   return (
     <svg
@@ -40,17 +34,17 @@ export function LogoMark({ size = 26 }: { size?: number }): ReactElement {
       className="logo__mark"
     >
       <path
-        d="M9 1h8a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8H9a8 8 0 0 1-8-8V9a8 8 0 0 1 8-8Z"
+        d="M6.5 0H19.5C23.09 0 26 2.91 26 6.5V19.5C26 23.09 23.09 26 19.5 26H6.5C2.91 26 0 23.09 0 19.5V6.5C0 2.91 2.91 0 6.5 0Z"
         fill="var(--pine)"
       />
       <path
-        d="M5.5 16.5c2.5-4.5 5-1.5 6.5-4.5s3.5-2 5-4"
+        d="M5.36 18.85C7.64 18.85 7.96 14.46 10.73 14.46C13.08 14.46 13.33 18.53 15.52 18.53C16.98 18.53 17.79 17.71 18.44 16.9"
         stroke="var(--paper)"
-        strokeWidth={1.8}
+        strokeWidth={1.79}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="19" cy="17" r="2" fill="var(--amber)" stroke="var(--paper)" strokeWidth={1.1} />
+      <circle cx="19.01" cy="16.74" r="2.03" fill="var(--amber)" stroke="var(--paper)" strokeWidth={1.06} />
     </svg>
   );
 }
@@ -149,6 +143,14 @@ export function IconTrash(props: IconProps): ReactElement {
   );
 }
 
+export function IconPencil(props: IconProps): ReactElement {
+  return (
+    <Svg {...props}>
+      <path d="M13.5 3.5a2.1 2.1 0 0 1 3 3L6.5 16.5l-4 1 1-4 10-10Z" />
+    </Svg>
+  );
+}
+
 export function IconX(props: IconProps): ReactElement {
   return (
     <Svg {...props}>
@@ -161,6 +163,50 @@ export function IconCheck(props: IconProps): ReactElement {
   return (
     <Svg {...props}>
       <path d="M4.5 10.5 8 14l7.5-8" />
+    </Svg>
+  );
+}
+
+export function IconCheckCircle(props: IconProps): ReactElement {
+  return (
+    <Svg {...props}>
+      <path d="M17.5 9.3v.7a7.5 7.5 0 1 1-4.4-6.8" />
+      <path d="M17.5 4 10 11.5 7.7 9.2" />
+    </Svg>
+  );
+}
+
+export function IconAlertCircle(props: IconProps): ReactElement {
+  return (
+    <Svg {...props}>
+      <circle cx="10" cy="10" r="7.5" />
+      <path d="M10 6.8v3.6M10 13.2h.01" />
+    </Svg>
+  );
+}
+
+export function IconAlertTriangle(props: IconProps): ReactElement {
+  return (
+    <Svg {...props}>
+      <path d="M8.7 3.6 2.5 14a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L11.3 3.6a1.5 1.5 0 0 0-2.6 0Z" />
+      <path d="M10 8v3.5M10 14h.01" />
+    </Svg>
+  );
+}
+
+export function IconRefresh(props: IconProps): ReactElement {
+  return (
+    <Svg {...props}>
+      <path d="M3 10a7 7 0 1 0 2-4.9L3 7" />
+      <path d="M3 3.5V7h3.5" />
+    </Svg>
+  );
+}
+
+export function IconWifi(props: IconProps): ReactElement {
+  return (
+    <Svg {...props}>
+      <path d="M2.5 7.6a11 11 0 0 1 15 0M5.2 10.7a7.2 7.2 0 0 1 9.6 0M8 13.8a3.2 3.2 0 0 1 4 0M10 17h.01" />
     </Svg>
   );
 }

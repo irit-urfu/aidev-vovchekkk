@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { api } from '../shared/api';
 import { t } from '../shared/i18n';
 import {
-  Avatar,
+  AlertBanner,
   Avatars,
   Badge,
   Button,
@@ -11,43 +11,49 @@ import {
   ErrorDialog,
   IconButton,
   Modal,
-  Spinner,
+  StateCard,
   TextField,
+  TripCardSkeleton,
   notify,
   toUiError,
 } from '../shared/ui';
 import type { UiError } from '../shared/ui';
 import {
+  IconAlertCircle,
   IconCalendar,
   IconChevronRight,
   IconMail,
   IconMapPin,
   IconMenu,
+  IconPencil,
   IconPlus,
+  IconRefresh,
   IconSearch,
-  IconX,
+  IconTrash,
+  IconUsers,
 } from '../shared/icons';
 import { dayCount, daysLabel, formatRange, plural } from '../shared/format';
-import type { CreateTripPayload, GeoCity, IncomingInviteItem, TripListItem } from '../shared/types';
-import { TripDetail } from './TripDetail';
+import type { CreateTripPayload, GeoCity, IncomingInviteItem, TripCard, TripListItem } from '../shared/types';
+import { MembersPanel } from './MembersPanel';
 
 export function TripsScreen(props: {
   invites: IncomingInviteItem[] | null;
   onOpenInvites: () => void;
-  onInvitesChanged: () => Promise<void>;
+  onOpenTrip: (tripId: string) => void;
 }): ReactElement {
-  const { invites, onOpenInvites } = props;
+  const { invites, onOpenInvites, onOpenTrip } = props;
   const [trips, setTrips] = useState<TripListItem[] | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<UiError | null>(null);
   const [creating, setCreating] = useState(false);
-  const [error, setError] = useState<UiError | null>(null);
+  const [membersTrip, setMembersTrip] = useState<TripCard | null>(null);
 
   const load = useCallback(async (): Promise<void> => {
+    setLoadError(null);
     try {
       const result = await api.listTrips(1);
       setTrips(result.items);
     } catch (caught) {
-      setError(toUiError(caught));
+      setLoadError(toUiError(caught));
       setTrips([]);
     }
   }, []);
@@ -56,66 +62,108 @@ export function TripsScreen(props: {
     void load();
   }, [load]);
 
-  if (selected !== null) {
-    return (
-      <TripDetail
-        tripId={selected}
-        onBack={() => {
-          setSelected(null);
-          void load();
-        }}
-      />
-    );
-  }
-
   const invite = invites !== null && invites.length > 0 ? invites[0] : null;
+  const inviteCount = invites?.length ?? 0;
 
   return (
     <div className="stack stack--lg">
       <div className="section-head">
         <div className="stack stack--sm">
           <h1 className="h1">{t('trips')}</h1>
-          <p className="secondary">
-            {t('tripsSub')}
-            {trips !== null ? ` · ${trips.length}` : ''}
+          <p className="secondary" style={{ margin: 0 }}>
+            {trips === null
+              ? t('tripsLoadingSub')
+              : loadError !== null
+                ? t('tripsSub')
+                : `${t('tripsSub')} · ${trips.length}`}
           </p>
         </div>
-        <Button onClick={() => setCreating(true)}>
-          <IconPlus size={16} />
-          {t('newTripCta')}
-        </Button>
+
+        <span className="desktop-only">
+          <Button onClick={() => setCreating(true)}>
+            <IconPlus size={16} />
+            <span>{t('newTripCta')}</span>
+          </Button>
+        </span>
+
+        <span className="mobile-only">
+          <IconButton
+            size="md"
+            variant="primary"
+            ariaLabel={t('newTripCta')}
+            onClick={() => setCreating(true)}
+          >
+            <IconPlus size={20} />
+          </IconButton>
+        </span>
       </div>
 
-      {invite !== null ? (
+      {invite !== null && loadError === null ? (
         <div className="banner">
           <span className="banner__icon">
-            <IconMail />
+            <IconMail size={20} />
           </span>
           <div className="grow">
-            <div style={{ fontWeight: 600 }}>{t('invitesBanner', { n: invites?.length ?? 1 })}</div>
+            <div style={{ fontWeight: 600 }}>
+              {inviteCount === 1
+                ? t('invitesBanner', { n: inviteCount })
+                : t('invitesBannerMany', { n: inviteCount })}
+            </div>
             <div className="secondary" style={{ fontSize: 12, lineHeight: '17px' }}>
               {t('invitesBannerFrom', { owner: invite.ownerLogin, title: invite.tripTitle })}
             </div>
           </div>
           <Button variant="outline" onClick={onOpenInvites}>
-            {t('open')}
+            <span>{t('open')}</span>
           </Button>
         </div>
       ) : null}
 
       {trips === null ? (
-        <div className="center">
-          <Spinner />
+        <div className="grid-cards">
+          {Array.from({ length: 6 }, (_, index) => (
+            <TripCardSkeleton key={index} />
+          ))}
         </div>
+      ) : loadError !== null ? (
+        <StateCard
+          tone="clay"
+          icon={<IconAlertCircle size={32} />}
+          title={t('tripsErrorTitle')}
+          body={t('tripsErrorBody')}
+          action={
+            <Button
+              onClick={() => {
+                setTrips(null);
+                void load();
+              }}
+            >
+              <IconRefresh size={16} />
+              <span>{t('retry')}</span>
+            </Button>
+          }
+        />
       ) : trips.length === 0 ? (
-        <p className="muted">{t('emptyTrips')}</p>
+        <StateCard
+          tone="pine"
+          icon={<IconMapPin size={32} />}
+          title={t('emptyTripsTitle')}
+          body={t('emptyTripsBody')}
+          action={
+            <Button onClick={() => setCreating(true)}>
+              <IconPlus size={16} />
+              <span>{t('createFirstTrip')}</span>
+            </Button>
+          }
+        />
       ) : (
         <div className="grid-cards">
           {trips.map((trip) => (
             <TripCardView
               key={trip.id}
               trip={trip}
-              onOpen={() => setSelected(trip.id)}
+              onOpen={() => onOpenTrip(trip.id)}
+              onOpenMembers={(card) => setMembersTrip(card)}
               onChanged={load}
             />
           ))}
@@ -128,12 +176,18 @@ export function TripsScreen(props: {
           onCreated={(tripId) => {
             setCreating(false);
             notify('success', t('toastTripCreated'));
-            setSelected(tripId);
+            onOpenTrip(tripId);
           }}
         />
       ) : null}
 
-      <ErrorDialog error={error} onClose={() => setError(null)} />
+      {membersTrip !== null ? (
+        <MembersPanel
+          trip={membersTrip}
+          onClose={() => setMembersTrip(null)}
+          onChanged={load}
+        />
+      ) : null}
     </div>
   );
 }
@@ -141,11 +195,16 @@ export function TripsScreen(props: {
 function TripCardView(props: {
   trip: TripListItem;
   onOpen: () => void;
+  onOpenMembers: (trip: TripCard) => void;
   onChanged: () => Promise<void>;
 }): ReactElement {
-  const { trip, onOpen, onChanged } = props;
-  const [memberNames, setMemberNames] = useState<string[] | null>(null);
-  const [ownerName, setOwnerName] = useState<string | undefined>(undefined);
+  const { trip, onOpen, onOpenMembers, onChanged } = props;
+  const [memberNames, setMemberNames] = useState<string[] | null>(() =>
+    trip.memberLogins !== undefined && trip.memberLogins.length > 0 ? trip.memberLogins : null,
+  );
+  const [ownerName, setOwnerName] = useState<string | undefined>(() =>
+    trip.ownerLogin ?? undefined,
+  );
   const [menuOpen, setMenuOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -153,6 +212,11 @@ function TripCardView(props: {
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (trip.memberLogins !== undefined && trip.memberLogins.length > 0) {
+      setMemberNames(trip.memberLogins);
+      setOwnerName(trip.ownerLogin ?? undefined);
+      return;
+    }
     api
       .members(trip.id)
       .then((result) => {
@@ -161,7 +225,7 @@ function TripCardView(props: {
         setOwnerName(owner?.login);
       })
       .catch(() => setMemberNames([]));
-  }, [trip.id]);
+  }, [trip.id, trip.memberLogins, trip.ownerLogin]);
 
   useEffect(() => {
     if (!menuOpen) {
@@ -177,6 +241,16 @@ function TripCardView(props: {
   }, [menuOpen]);
 
   const count = memberNames?.length ?? 0;
+
+  const openMembers = async (): Promise<void> => {
+    setMenuOpen(false);
+    try {
+      const card = await api.getTrip(trip.id);
+      onOpenMembers(card);
+    } catch (caught) {
+      setError(toUiError(caught));
+    }
+  };
 
   return (
     <article className="trip-card">
@@ -198,7 +272,7 @@ function TripCardView(props: {
 
       <div className="trip-card__members">
         {memberNames === null ? (
-          <span className="skeleton" style={{ width: 96, height: 32, borderRadius: 16 }} />
+          <span className="skeleton skeleton--pulse" style={{ width: 96, height: 32, borderRadius: 16 }} />
         ) : (
           <>
             <Avatars names={memberNames.slice(0, 3)} ownerName={ownerName} />
@@ -213,7 +287,7 @@ function TripCardView(props: {
 
       <div className="trip-card__foot">
         <button type="button" className="link" onClick={onOpen}>
-          {t('openTrip')}
+          <span>{t('openTrip')}</span>
           <IconChevronRight size={16} />
         </button>
 
@@ -224,7 +298,17 @@ function TripCardView(props: {
           {menuOpen ? (
             <div className="menu" role="menu">
               <button type="button" className="menu__item" onClick={onOpen} role="menuitem">
-                {t('openTrip')}
+                <IconMapPin size={16} />
+                <span>{t('openTrip')}</span>
+              </button>
+              <button
+                type="button"
+                className="menu__item"
+                role="menuitem"
+                onClick={() => void openMembers()}
+              >
+                <IconUsers size={16} />
+                <span>{t('membersShort')}</span>
               </button>
               {trip.role === 'owner' ? (
                 <>
@@ -237,8 +321,10 @@ function TripCardView(props: {
                       setRenaming(true);
                     }}
                   >
-                    Переименовать
+                    <IconPencil size={16} />
+                    <span>{t('renameTrip')}</span>
                   </button>
+                  <div className="menu__divider" role="separator" />
                   <button
                     type="button"
                     className="menu__item menu__item--danger"
@@ -248,7 +334,8 @@ function TripCardView(props: {
                       setDeleting(true);
                     }}
                   >
-                    Удалить поездку
+                    <IconTrash size={16} />
+                    <span>{t('deleteTripMenu')}</span>
                   </button>
                 </>
               ) : null}
@@ -320,8 +407,8 @@ function RenameDialog(props: {
       title="Переименовать поездку"
       onClose={onClose}
       footer={
-        <div className="modal__actions modal__actions--end">
-          <Button variant="outline" onClick={onClose}>
+        <div className="modal__actions modal__actions--end" style={{ width: '100%' }}>
+          <Button variant="ghost" onClick={onClose}>
             {t('cancel')}
           </Button>
           <Button loading={pending} onClick={() => void submit()}>
@@ -343,44 +430,74 @@ function CreateTripDialog(props: {
   const [title, setTitle] = useState('');
   const [query, setQuery] = useState('');
   const [cities, setCities] = useState<GeoCity[]>([]);
+  const [searchingCity, setSearchingCity] = useState(false);
   const [city, setCity] = useState<GeoCity | null>(null);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [pending, setPending] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [limitReached, setLimitReached] = useState(false);
   const [error, setError] = useState<UiError | null>(null);
 
-  const search = async (): Promise<void> => {
-    if (query.trim().length === 0) {
+  const search = useCallback(async (q: string): Promise<void> => {
+    if (q.trim().length < 2) {
       setCities([]);
       return;
     }
+    setSearchingCity(true);
     try {
-      const result = await api.geoCities(query);
+      const result = await api.geoCities(q.trim());
       setCities(result.items);
     } catch (caught) {
       setError(toUiError(caught));
+    } finally {
+      setSearchingCity(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (query.trim().length < 2) {
+    if (city !== null || query.trim().length < 2) {
       setCities([]);
       return;
     }
-    const handle = window.setTimeout(() => void search(), 300);
+    const handle = window.setTimeout(() => void search(query), 300);
     return () => window.clearTimeout(handle);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query]);
+  }, [query, city, search]);
 
-  const days = startDate !== '' && endDate !== '' ? dayCount(startDate, endDate) : 0;
+  const rawDays = startDate !== '' && endDate !== '' ? dayCount(startDate, endDate) : 0;
+  const endBeforeStart = startDate !== '' && endDate !== '' && endDate < startDate;
+  const durationInvalid =
+    startDate !== '' && endDate !== '' && !endBeforeStart && (rawDays < 1 || rawDays > 60);
 
   const submit = async (): Promise<void> => {
-    if (city === null) {
-      setError({ message: t('citySearch') });
+    if (pending || limitReached) {
       return;
     }
+    const local: Record<string, string> = {};
+    if (title.trim().length === 0) {
+      local.title = 'Введите название поездки';
+    }
+    if (city === null) {
+      local.city = t('citySearch');
+    }
+    if (startDate === '') {
+      local.startDate = 'Укажите дату начала';
+    }
+    if (endDate === '') {
+      local.endDate = 'Укажите дату окончания';
+    } else if (endBeforeStart) {
+      local.endDate = t('endDateBeforeStart');
+    }
+    if (Object.keys(local).length > 0 || durationInvalid) {
+      setFieldErrors(local);
+      return;
+    }
+    if (city === null) {
+      return;
+    }
+    setFieldErrors({});
     const payload: CreateTripPayload = {
-      title,
+      title: title.trim(),
       cityName: city.name,
       cityLat: city.lat,
       cityLon: city.lon,
@@ -392,85 +509,151 @@ function CreateTripDialog(props: {
       const trip = await api.createTrip(payload);
       onCreated(trip.id);
     } catch (caught) {
-      setError(toUiError(caught));
+      const ui = toUiError(caught);
+      if (ui.code === 'TRIP_LIMIT_EXCEEDED' || ui.status === 409) {
+        setLimitReached(true);
+      } else if (ui.fields !== undefined && ui.fields.length > 0) {
+        const mapped: Record<string, string> = {};
+        for (const item of ui.fields) {
+          mapped[item.field] = item.message;
+        }
+        setFieldErrors(mapped);
+      } else {
+        setError(ui);
+      }
     } finally {
       setPending(false);
     }
   };
 
+  const disabled = pending || limitReached;
+  const subtitle = pending
+    ? t('createTripSavingSub')
+    : searchingCity
+      ? t('createTripSearchSub')
+      : t('createTripSub');
+
   return (
-    <div className="overlay" role="dialog" aria-modal="true">
-      <form
-        className="modal"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit();
-        }}
+    <>
+      <Modal
+        title={t('createTripTitle')}
+        subtitle={subtitle}
+        onClose={onClose}
+        mobileFullscreen
+        maxWidth={520}
       >
-        <div className="modal__head">
-          <h2 className="h2">{t('createTripTitle')}</h2>
-          <IconButton ariaLabel={t('close')} onClick={onClose}>
-            <IconX size={18} />
-          </IconButton>
-        </div>
-        <p className="modal__sub">{t('createTripSub')}</p>
-
-        <TextField label={t('tripTitle')} value={title} onChange={setTitle} required />
-
-        <TextField
-          label={t('city')}
-          value={query}
-          onChange={(value) => {
-            setQuery(value);
-            setCity(null);
+        <form
+          className="stack"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
           }}
-          placeholder={t('cityPlaceholder')}
-          icon={<IconSearch size={16} />}
-          action={<IconMapPin size={16} />}
-        />
-        {cities.length > 0 && city === null ? (
-          <div className="stack stack--sm">
-            {cities.slice(0, 5).map((item) => (
-              <button
-                type="button"
-                key={`${item.name}-${item.lat}-${item.lon}`}
-                className="listrow"
-                style={{ cursor: 'pointer', textAlign: 'left' }}
-                onClick={() => {
-                  setCity(item);
-                  setQuery(item.name);
-                  setCities([]);
-                }}
-              >
-                <span className="listrow__icon">
-                  <IconMapPin size={16} />
-                </span>
-                <span className="listrow__name">{item.name}</span>
-              </button>
-            ))}
+        >
+          {limitReached ? <AlertBanner tone="error">{t('tripLimitBanner')}</AlertBanner> : null}
+
+          <TextField
+            label={t('tripTitle')}
+            value={title}
+            onChange={(value) => {
+              setTitle(value);
+              setFieldErrors((prev) => ({ ...prev, title: undefined as unknown as string }));
+            }}
+            placeholder={t('tripTitlePlaceholder')}
+            disabled={disabled}
+            error={fieldErrors.title}
+            required
+          />
+
+          <TextField
+            label={t('city')}
+            value={query}
+            onChange={(value) => {
+              setQuery(value);
+              setCity(null);
+              setFieldErrors((prev) => ({ ...prev, city: undefined as unknown as string }));
+            }}
+            placeholder={t('cityPlaceholder')}
+            icon={<IconSearch size={16} />}
+            action={searchingCity ? <IconRefresh size={16} /> : <IconMapPin size={16} />}
+            disabled={disabled}
+            error={fieldErrors.city}
+          />
+
+          {cities.length > 0 && city === null ? (
+            <div className="city-dropdown" role="listbox" aria-label={t('city')}>
+              {cities.slice(0, 5).map((item, idx) => (
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={idx === 0}
+                  key={`${item.name}-${item.lat}-${item.lon}`}
+                  className={idx === 0 ? 'city-dropdown__item city-dropdown__item--active' : 'city-dropdown__item'}
+                  onClick={() => {
+                    setCity(item);
+                    setQuery(item.name);
+                    setCities([]);
+                    setFieldErrors((prev) => ({ ...prev, city: undefined as unknown as string }));
+                  }}
+                >
+                  <span className="city-dropdown__pin">
+                    <IconMapPin size={18} />
+                  </span>
+                  <span className="listrow__body">
+                    <span className="listrow__name">{item.name}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          <div className="grid-2">
+            <TextField
+              label={t('startDate')}
+              value={startDate}
+              onChange={(value) => {
+                setStartDate(value);
+                setFieldErrors((prev) => ({ ...prev, startDate: undefined as unknown as string }));
+              }}
+              type="date"
+              disabled={disabled}
+              error={fieldErrors.startDate}
+              required
+            />
+            <TextField
+              label={t('endDate')}
+              value={endDate}
+              onChange={(value) => {
+                setEndDate(value);
+                setFieldErrors((prev) => ({ ...prev, endDate: undefined as unknown as string }));
+              }}
+              type="date"
+              disabled={disabled}
+              error={fieldErrors.endDate ?? (endBeforeStart ? t('endDateBeforeStart') : undefined)}
+              required
+            />
           </div>
-        ) : null}
 
-        <div className="grid-2">
-          <TextField label={t('startDate')} value={startDate} onChange={setStartDate} type="date" required />
-          <TextField label={t('endDate')} value={endDate} onChange={setEndDate} type="date" required />
-        </div>
+          {durationInvalid ? (
+            <AlertBanner tone="warning">{t('tripDurationHint')}</AlertBanner>
+          ) : !pending && !limitReached ? (
+            <div className="row" style={{ gap: 8 }}>
+              {rawDays > 0 && !endBeforeStart ? <Badge tone="pine">{daysLabel(rawDays)}</Badge> : null}
+              <span className="field__hint">{t('tripDurationHint')}</span>
+            </div>
+          ) : null}
 
-        <div className="row">
-          {days > 0 ? <Badge tone="pine">{daysLabel(days)}</Badge> : null}
-          <span className="field__hint">{t('tripDurationHint')}</span>
-        </div>
-
-        <div className="modal__actions modal__actions--end">
-          <Button variant="outline" onClick={onClose}>
-            {t('cancel')}
-          </Button>
-          <Button type="submit" loading={pending}>
-            {t('create')}
-          </Button>
-        </div>
-      </form>
+          <div className="modal__actions modal__actions--confirm-stack" style={{ marginTop: 4 }}>
+            <Button variant="ghost" onClick={onClose}>
+              {t('cancel')}
+            </Button>
+            <Button type="submit" loading={pending} disabled={limitReached}>
+              <span>{pending ? t('creating') : t('create')}</span>
+            </Button>
+          </div>
+        </form>
+      </Modal>
       <ErrorDialog error={error} onClose={() => setError(null)} />
-    </div>
+    </>
   );
 }

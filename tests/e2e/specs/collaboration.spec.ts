@@ -8,7 +8,6 @@ test('E2E-COL-01: приглашение по логину и принятие �
   const ownerLogin = uniqueLogin('owner');
   const inviteeLogin = uniqueLogin('editor');
 
-  // Аккаунт приглашённого должен существовать до отправки приглашения (ФТ-18).
   const editorContext = await browser.newContext();
   const editor = await editorContext.newPage();
   await register(editor, inviteeLogin, uniqueEmail(inviteeLogin));
@@ -22,15 +21,17 @@ test('E2E-COL-01: приглашение по логину и принятие �
 
   const title = `Поездка ${uniqueSuffix()}`;
   await createTrip(owner, title);
-  await expect(owner.getByRole('heading', { name: title })).toBeVisible();
+  await expect(owner.getByRole('button', { name: title })).toBeVisible();
 
-  await owner.getByRole('button', { name: 'Участники' }).click();
-  await owner.getByLabel('Логин участника').fill(inviteeLogin);
   await owner.getByRole('button', { name: 'Пригласить' }).click();
-  await expect(owner.getByText(inviteeLogin)).toBeVisible();
+  const dialog = owner.getByRole('dialog');
+  await dialog.getByLabel('Логин пользователя').fill(inviteeLogin);
+  await dialog.getByRole('button', { name: 'Пригласить' }).click();
+  await expect(dialog.getByText(inviteeLogin)).toBeVisible();
 
-  await editor.getByRole('button', { name: 'Входящие приглашения' }).click();
-  await expect(editor.getByRole('heading', { name: title })).toBeVisible();
+  await editor.getByRole('button', { name: /Приглашения/ }).click();
+  await expect(editor.getByText(`«${title}»`)).toBeVisible();
+  await expect(editor.getByText(/Осталось \d+ дней из 30 \(БП-3\)/)).toBeVisible();
   await editor.getByRole('button', { name: 'Принять' }).click();
 
   await editor.getByRole('button', { name: 'Мои поездки' }).click();

@@ -18,6 +18,7 @@ export interface ApiErrorBody {
   requestId?: string;
   fields?: { field: string; message: string }[];
   currentDayVersion?: number;
+  retryAfterSeconds?: number;
 }
 
 export class ApiError extends Error {
@@ -26,8 +27,9 @@ export class ApiError extends Error {
   readonly requestId?: string;
   readonly fields?: { field: string; message: string }[];
   readonly currentDayVersion?: number;
+  readonly retryAfterSeconds?: number;
 
-  constructor(status: number, body: ApiErrorBody) {
+  constructor(status: number, body: ApiErrorBody, retryAfterHeader?: string | null) {
     super(body.message || 'Ошибка запроса');
     this.name = 'ApiError';
     this.status = status;
@@ -35,6 +37,13 @@ export class ApiError extends Error {
     this.requestId = body.requestId;
     this.fields = body.fields;
     this.currentDayVersion = body.currentDayVersion;
+    const headerSeconds =
+      retryAfterHeader !== undefined && retryAfterHeader !== null ? Number(retryAfterHeader) : NaN;
+    if (typeof body.retryAfterSeconds === 'number' && Number.isFinite(body.retryAfterSeconds)) {
+      this.retryAfterSeconds = body.retryAfterSeconds;
+    } else if (Number.isFinite(headerSeconds) && headerSeconds > 0) {
+      this.retryAfterSeconds = Math.ceil(headerSeconds);
+    }
   }
 }
 
@@ -71,7 +80,7 @@ async function apiRequest<T>(
   }
   const data: unknown = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new ApiError(response.status, data as ApiErrorBody);
+    throw new ApiError(response.status, data as ApiErrorBody, response.headers.get('Retry-After'));
   }
   return data as T;
 }

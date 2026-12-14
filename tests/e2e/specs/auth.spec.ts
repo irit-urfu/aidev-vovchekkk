@@ -9,10 +9,10 @@ test('E2E-AUTH-01: регистрация, выход и повторный вх
   await expect(page.getByText(login)).toBeVisible();
 
   await page.getByRole('button', { name: 'Выйти' }).click();
-  await expect(page.getByRole('button', { name: 'Войти' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Войти в TripFlow' })).toBeVisible();
 
   await page.getByLabel('Логин').fill(login);
-  await page.getByLabel('Пароль').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Войти' }).click();
+  await page.getByLabel('Пароль', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Войти в TripFlow' }).click();
   await expect(page.getByText(login)).toBeVisible();
 });

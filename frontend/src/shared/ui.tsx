@@ -1,21 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { t } from './i18n';
-import { IconTrash, IconX } from './icons';
+import {
+  IconAlertCircle,
+  IconAlertTriangle,
+  IconCheckCircle,
+  IconInfo,
+  IconRefresh,
+  IconTrash,
+  IconWifi,
+  IconX,
+} from './icons';
 
 export function Spinner(): ReactElement {
   return <span className="spinner" role="status" aria-label={t('loading')} />;
 }
-
-/* ==========================================================================
-   Кнопки
-   ========================================================================== */
 
 interface ButtonProps {
   children: ReactNode;
   onClick?: () => void;
   type?: 'button' | 'submit';
   variant?: 'primary' | 'outline' | 'ghost' | 'danger';
+  size?: 'md' | 'sm';
   disabled?: boolean;
   loading?: boolean;
   block?: boolean;
@@ -28,12 +34,13 @@ export function Button(props: ButtonProps): ReactElement {
     onClick,
     type = 'button',
     variant = 'primary',
+    size = 'md',
     disabled = false,
     loading = false,
     block = false,
     ariaLabel,
   } = props;
-  const className = `btn btn--${variant}${block ? ' btn--block' : ''}`;
+  const className = `btn btn--${variant}${size === 'sm' ? ' btn--sm' : ''}${block ? ' btn--block' : ''}`;
   return (
     <button
       type={type}
@@ -43,7 +50,7 @@ export function Button(props: ButtonProps): ReactElement {
       aria-label={ariaLabel}
     >
       {loading ? <Spinner /> : null}
-      <span>{children}</span>
+      {children}
     </button>
   );
 }
@@ -54,27 +61,36 @@ interface IconButtonProps {
   ariaLabel: string;
   disabled?: boolean;
   small?: boolean;
+  size?: 'md' | 'sm' | 'xs';
+  variant?: 'ghost' | 'primary' | 'outline';
   type?: 'button' | 'submit';
 }
 
 export function IconButton(props: IconButtonProps): ReactElement {
-  const { children, onClick, ariaLabel, disabled = false, small = false, type = 'button' } = props;
+  const {
+    children,
+    onClick,
+    ariaLabel,
+    disabled = false,
+    small = false,
+    size,
+    variant = 'ghost',
+    type = 'button',
+  } = props;
+  const resolved = size ?? (small ? 'xs' : 'sm');
+  const cls = [
+    'iconbtn',
+    resolved === 'xs' ? 'iconbtn--xs' : resolved === 'md' ? 'iconbtn--md' : '',
+    variant === 'primary' ? 'iconbtn--primary' : variant === 'outline' ? 'iconbtn--outline' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
-    <button
-      type={type}
-      className={small ? 'iconbtn iconbtn--xs' : 'iconbtn'}
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={ariaLabel}
-    >
+    <button type={type} className={cls} onClick={onClick} disabled={disabled} aria-label={ariaLabel}>
       {children}
     </button>
   );
 }
-
-/* ==========================================================================
-   Поля ввода
-   ========================================================================== */
 
 interface TextFieldProps {
   label?: string;
@@ -85,8 +101,10 @@ interface TextFieldProps {
   icon?: ReactNode;
   action?: ReactNode;
   required?: boolean;
+  disabled?: boolean;
   hint?: string;
   error?: string;
+  warning?: boolean;
   autoComplete?: string;
   inputMode?: 'text' | 'numeric' | 'decimal' | 'email';
   onBlur?: () => void;
@@ -102,38 +120,175 @@ export function TextField(props: TextFieldProps): ReactElement {
     icon,
     action,
     required = false,
+    disabled = false,
     hint,
     error,
+    warning = false,
     autoComplete,
     inputMode,
     onBlur,
   } = props;
+  const inputId = useId();
+  const inputClass = [
+    'input',
+    error !== undefined ? 'input--error' : warning ? 'input--warning' : '',
+    disabled ? 'input--disabled' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <label className="field">
-      {label !== undefined ? <span className="field__label">{label}</span> : null}
-      <span className="input">
+    <div className="field">
+      {label !== undefined ? (
+        <label className="field__label" htmlFor={inputId}>
+          {label}
+        </label>
+      ) : null}
+      <span className={inputClass}>
         {icon !== undefined ? <span className="input__icon">{icon}</span> : null}
         <input
+          id={inputId}
           type={type}
           value={value}
           placeholder={placeholder}
           required={required}
+          disabled={disabled}
           autoComplete={autoComplete}
           inputMode={inputMode}
+          aria-invalid={error !== undefined ? true : undefined}
           onChange={(event) => onChange(event.target.value)}
           onBlur={onBlur}
         />
         {action !== undefined ? <span className="input__action">{action}</span> : null}
       </span>
-      {error !== undefined ? <span className="field__error">{error}</span> : null}
+      {error !== undefined ? (
+        <span className="field__error" role="alert">
+          <IconAlertCircle size={14} className="field__error-icon" />
+          <span>{error}</span>
+        </span>
+      ) : null}
       {error === undefined && hint !== undefined ? <span className="field__hint">{hint}</span> : null}
-    </label>
+    </div>
   );
 }
 
-/* ==========================================================================
-   Бейджи и аватары
-   ========================================================================== */
+type AlertTone = 'error' | 'warning' | 'info' | 'success';
+
+export function AlertBanner(props: {
+  tone: AlertTone;
+  children: ReactNode;
+  actionLabel?: string;
+  onAction?: () => void;
+  fullWidth?: boolean;
+}): ReactElement {
+  const { tone, children, actionLabel, onAction, fullWidth = false } = props;
+  const icon =
+    tone === 'error' ? (
+      <IconAlertCircle size={18} />
+    ) : tone === 'warning' ? (
+      <IconAlertTriangle size={18} />
+    ) : tone === 'success' ? (
+      <IconCheckCircle size={18} />
+    ) : (
+      <IconInfo size={18} />
+    );
+
+  return (
+    <div
+      className={`alert alert--${tone}${fullWidth ? ' alert--bar' : ''}`}
+      role={tone === 'error' ? 'alert' : 'status'}
+    >
+      <span className="alert__icon">{icon}</span>
+      <div className="alert__body">
+        <div className="alert__text">{children}</div>
+        {actionLabel !== undefined && onAction !== undefined ? (
+          <button type="button" className="alert__action" onClick={onAction}>
+            {actionLabel}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function OfflineBanner(props: { onRetry: () => void }): ReactElement {
+  const { onRetry } = props;
+  return (
+    <div className="offline-bar" role="status">
+      <span className="offline-bar__icon">
+        <IconWifi size={18} />
+      </span>
+      <span className="offline-bar__text">{t('offlineBanner')}</span>
+      <button type="button" className="offline-bar__btn" onClick={onRetry}>
+        <IconRefresh size={16} />
+        <span>{t('retryShort')}</span>
+      </button>
+    </div>
+  );
+}
+
+export function StateCard(props: {
+  icon: ReactNode;
+  tone?: 'pine' | 'clay';
+  title: string;
+  body: string;
+  action?: ReactNode;
+  maxWidth?: number;
+}): ReactElement {
+  const { icon, tone = 'pine', title, body, action, maxWidth = 640 } = props;
+  return (
+    <div className="state-center">
+      <div className="state-card" style={{ maxWidth }}>
+        <span className={`state-card__icon state-card__icon--${tone}`}>{icon}</span>
+        <h2 className="state-card__title">{title}</h2>
+        <p className="state-card__body">{body}</p>
+        {action !== undefined ? <div className="state-card__action">{action}</div> : null}
+      </div>
+    </div>
+  );
+}
+
+export function PanelEmptyState(props: {
+  icon: ReactNode;
+  title: string;
+  body: string;
+  action?: ReactNode;
+  compact?: boolean;
+}): ReactElement {
+  const { icon, title, body, action, compact = false } = props;
+  return (
+    <div className={compact ? 'panel-empty panel-empty--compact' : 'panel-empty'}>
+      <span className="panel-empty__icon">{icon}</span>
+      <div className="panel-empty__title">{title}</div>
+      <div className="panel-empty__body">{body}</div>
+      {action !== undefined ? <div className="panel-empty__action">{action}</div> : null}
+    </div>
+  );
+}
+
+export function TripCardSkeleton(): ReactElement {
+  return (
+    <div className="trip-skeleton" aria-hidden="true">
+      <span className="skeleton skeleton--pulse" style={{ width: 90, height: 18 }} />
+      <span className="skeleton skeleton--pulse" style={{ width: 260, maxWidth: '85%', height: 22 }} />
+      <span className="skeleton skeleton--pulse" style={{ width: 200, maxWidth: '70%', height: 14 }} />
+      <span className="skeleton skeleton--pulse" style={{ width: 140, height: 28 }} />
+      <span className="skeleton skeleton--pulse" style={{ width: 110, height: 32 }} />
+    </div>
+  );
+}
+
+export function ActivityRowSkeleton(): ReactElement {
+  return (
+    <div className="activity-skeleton" aria-hidden="true">
+      <span className="skeleton skeleton--pulse" style={{ width: 24, height: 24, borderRadius: 12 }} />
+      <div className="stack stack--sm grow" style={{ gap: 6 }}>
+        <span className="skeleton skeleton--pulse" style={{ width: 180, maxWidth: '75%', height: 14 }} />
+        <span className="skeleton skeleton--pulse" style={{ width: 240, maxWidth: '90%', height: 10 }} />
+      </div>
+    </div>
+  );
+}
 
 type BadgeTone = 'pine' | 'sand' | 'amber' | 'clay' | 'moss';
 
@@ -142,10 +297,11 @@ export function Badge(props: { children: ReactNode; tone?: BadgeTone }): ReactEl
   return <span className={`badge badge--${tone}`}>{children}</span>;
 }
 
-export function Avatar(props: { name: string; owner?: boolean }): ReactElement {
-  const { name, owner = false } = props;
+export function Avatar(props: { name: string; owner?: boolean; muted?: boolean }): ReactElement {
+  const { name, owner = false, muted = false } = props;
   const letter = name.trim().charAt(0).toUpperCase() || '?';
-  return <span className={owner ? 'avatar avatar--owner' : 'avatar'}>{letter}</span>;
+  const cls = muted ? 'avatar avatar--muted' : owner ? 'avatar avatar--owner' : 'avatar';
+  return <span className={cls}>{letter}</span>;
 }
 
 export function Avatars(props: { names: string[]; ownerName?: string }): ReactElement {
@@ -159,26 +315,54 @@ export function Avatars(props: { names: string[]; ownerName?: string }): ReactEl
   );
 }
 
-/* ==========================================================================
-   Модальные окна и диалоги
-   ========================================================================== */
-
 interface ModalProps {
   title: string;
   subtitle?: string;
+  badge?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
   titleIsHeading?: boolean;
+  maxWidth?: number;
+  mobileFullscreen?: boolean;
+  mobileTitle?: string;
 }
 
 export function Modal(props: ModalProps): ReactElement {
-  const { title, subtitle, onClose, children, footer, titleIsHeading = true } = props;
+  const {
+    title,
+    subtitle,
+    badge,
+    onClose,
+    children,
+    footer,
+    titleIsHeading = true,
+    maxWidth = 520,
+    mobileFullscreen = false,
+    mobileTitle,
+  } = props;
   return (
-    <div className="overlay" role="dialog" aria-modal="true">
-      <div className="modal">
-        <div className="modal__head">
-          {titleIsHeading ? <h2 className="h2">{title}</h2> : <h3 className="h3">{title}</h3>}
+    <div className={mobileFullscreen ? 'overlay overlay--mobile-full' : 'overlay'} role="dialog" aria-modal="true">
+      <div
+        className={mobileFullscreen ? 'modal modal--mobile-full' : 'modal'}
+        style={{ maxWidth }}
+      >
+        {mobileFullscreen ? (
+          <div className="mobile-modal-bar">
+            <button type="button" className="mobile-modal-bar__back" onClick={onClose} aria-label={t('close')}>
+              <span aria-hidden="true">←</span>
+              <span>{mobileTitle ?? title}</span>
+            </button>
+            <IconButton ariaLabel={t('close')} onClick={onClose}>
+              <IconX size={18} />
+            </IconButton>
+          </div>
+        ) : null}
+        <div className={mobileFullscreen ? 'modal__head modal__head--desktop-only' : 'modal__head'}>
+          <div className="row" style={{ gap: 10 }}>
+            {titleIsHeading ? <h2 className="h2">{title}</h2> : <h3 className="h3">{title}</h3>}
+            {badge}
+          </div>
           <IconButton ariaLabel={t('close')} onClick={onClose}>
             <IconX size={18} />
           </IconButton>
@@ -197,26 +381,57 @@ interface ConfirmDialogProps {
   confirmLabel: string;
   onConfirm: () => void;
   onClose: () => void;
+  subjectCard?: ReactNode;
+  confirmIcon?: ReactNode;
+  showDangerBadge?: boolean;
 }
 
-/** Диалог необратимого удаления (Э-9 9а). */
 export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
-  const { title, message, confirmLabel, onConfirm, onClose } = props;
+  const {
+    title,
+    message,
+    confirmLabel,
+    onConfirm,
+    onClose,
+    subjectCard,
+    confirmIcon,
+    showDangerBadge = true,
+  } = props;
   return (
     <div className="overlay" role="dialog" aria-modal="true">
-      <div className="modal" style={{ maxWidth: 480 }}>
-        <span className="danger-icon">
-          <IconTrash size={22} />
-        </span>
-        <h2 className="h2">{title}</h2>
-        <p className="modal__sub">{message}</p>
-        <div className="modal__actions modal__actions--end">
-          <Button variant="outline" onClick={onClose}>
+      <div className="modal modal--confirm" style={{ maxWidth: subjectCard !== undefined ? 560 : 480 }}>
+        {showDangerBadge && subjectCard === undefined ? (
+          <span className="danger-icon">
+            <IconTrash size={22} />
+          </span>
+        ) : null}
+        {subjectCard !== undefined ? (
+          <div className="modal__head">
+            <h2 className="h2">{title}</h2>
+            <IconButton ariaLabel={t('close')} onClick={onClose}>
+              <IconX size={18} />
+            </IconButton>
+          </div>
+        ) : (
+          <h2 className="h2">{title}</h2>
+        )}
+        {subjectCard}
+        <p className="modal__sub" style={{ fontSize: 14, lineHeight: '20px' }}>
+          {message}
+        </p>
+        <div
+          className={
+            subjectCard !== undefined
+              ? 'modal__actions modal__actions--confirm-split'
+              : 'modal__actions modal__actions--end modal__actions--confirm-stack'
+          }
+        >
+          <Button variant={subjectCard !== undefined ? 'ghost' : 'outline'} onClick={onClose}>
             {t('cancel')}
           </Button>
           <Button variant="danger" onClick={onConfirm}>
-            <IconTrash size={16} />
-            {confirmLabel}
+            {confirmIcon ?? <IconTrash size={16} />}
+            <span>{confirmLabel}</span>
           </Button>
         </div>
       </div>
@@ -224,11 +439,7 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
   );
 }
 
-/* ==========================================================================
-   Тосты (Э-9 9б)
-   ========================================================================== */
-
-export type ToastKind = 'success' | 'error' | 'info';
+export type ToastKind = 'success' | 'warning' | 'error' | 'info';
 
 interface ToastItem {
   id: number;
@@ -256,6 +467,11 @@ export function notify(kind: ToastKind, message: string): void {
   }, 4000);
 }
 
+function dismissToast(id: number): void {
+  toastItems = toastItems.filter((item) => item.id !== id);
+  emitToasts();
+}
+
 export function Toasts(): ReactElement {
   const [items, setItems] = useState<ToastItem[]>(toastItems);
   useEffect(() => {
@@ -268,16 +484,31 @@ export function Toasts(): ReactElement {
     <div className="toasts" aria-live="polite">
       {items.map((item) => (
         <div key={item.id} className={`toast toast--${item.kind}`} role="status">
-          {item.message}
+          <span className={`toast__icon toast__icon--${item.kind}`}>
+            {item.kind === 'success' ? (
+              <IconCheckCircle size={16} />
+            ) : item.kind === 'warning' ? (
+              <IconAlertTriangle size={16} />
+            ) : item.kind === 'error' ? (
+              <IconX size={16} />
+            ) : (
+              <IconInfo size={16} />
+            )}
+          </span>
+          <span className="toast__text">{item.message}</span>
+          <button
+            type="button"
+            className="toast__close"
+            aria-label={t('close')}
+            onClick={() => dismissToast(item.id)}
+          >
+            <IconX size={14} />
+          </button>
         </div>
       ))}
     </div>
   );
 }
-
-/* ==========================================================================
-   Ошибки
-   ========================================================================== */
 
 export interface UiError {
   message: string;
@@ -285,6 +516,7 @@ export interface UiError {
   requestId?: string;
   status?: number;
   fields?: { field: string; message: string }[];
+  retryAfterSeconds?: number;
 }
 
 export function ErrorDialog(props: { error: UiError | null; onClose: () => void }): ReactElement | null {
@@ -334,6 +566,7 @@ export function toUiError(error: unknown): UiError {
       requestId?: string;
       status?: number;
       fields?: { field: string; message: string }[];
+      retryAfterSeconds?: number;
     };
     return {
       message: error.message,
@@ -341,6 +574,7 @@ export function toUiError(error: unknown): UiError {
       requestId: withDetails.requestId,
       status: withDetails.status,
       fields: withDetails.fields,
+      retryAfterSeconds: withDetails.retryAfterSeconds,
     };
   }
   return { message: t('offlineHint') };
