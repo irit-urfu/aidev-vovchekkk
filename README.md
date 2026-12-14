@@ -193,21 +193,20 @@ powershell -File scripts\backup_db.ps1 -DatabaseUrl "postgresql://postgres@local
 * **`frontend/dist` закоммичен** вынужденно (файл `.gitignore` защищён от правки агентом) — чтобы запуск по README работал без шага сборки. Секретов в артефактах нет.
 * Срез **`T-009`** (сквозная приёмка) переведён в статус `на проверке`; статус «готов» выставляет только автор проекта.
 
-## Развёртывание (Render + Neon)
-Проект — единый сервис: FastAPI раздаёт собранную статику SPA и обслуживает `/api/v1/*`.
+## Развёртывание (Render + Neon, Docker-образ)
+Проект — единый сервис: FastAPI раздаёт собранную статику SPA и обслуживает `/api/v1/*`. Образ уже содержит `CMD` с применением миграций и запуском `uvicorn`.
 
-**Вариант A — деплой из GitHub-репозитория (если Render видит репозиторий).**
-1. Render → **New Web Service** → подключить GitHub и дать доступ к нужному репозиторию (для приватного org-репозитория требуется авторизация GitHub App для организации).
-2. Настройки: **Runtime** Python 3; **Branch** `lab10` (или `main`); **Build Command** `pip install -e .`; **Start Command** `python -m db.migrate && uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`; **Health Check Path** `/health/live`.
-3. Environment: `DATABASE_URL` (строка Neon с `?sslmode=require`), `POI_HMAC_SECRET` (≥16 символов), `TRUSTED_ORIGIN=https://<имя>.onrender.com`. `PORT` задавать не нужно — Render подставит сам.
-
-**Вариант B — деплой из Docker-образа (если репозиторий недоступен Render, форк запрещён).**
-1. Собрать и запушить образ:
+1. Собрать и опубликовать образ в Docker Hub:
    ```bat
    docker build -t <dockerhub-user>/tripflow:lab10 .
    docker push <dockerhub-user>/tripflow:lab10
    ```
-2. Render → **New Web Service** → **Existing Image** → `docker.io/<dockerhub-user>/tripflow:lab10`.
-3. Environment — те же три переменные, что выше (образ уже содержит `CMD` с миграциями и uvicorn).
+2. Render → **New Web Service** → **Deploy an existing image** → `docker.io/<dockerhub-user>/tripflow:lab10` (для обновления — **Manual Deploy → Deploy latest image**).
+3. **Environment:**
+   * `DATABASE_URL` — строка подключения Neon PostgreSQL с `?sslmode=require`
+   * `POI_HMAC_SECRET` — секретный ключ длиной не менее 16 символов
+   * `TRUSTED_ORIGIN` — точный URL сервиса (например, `https://<имя>.onrender.com`)
+   * `PORT` задавать не нужно — Render подставит сам.
+4. **Health Check Path:** `/health/ready`.
 
-**Общее:** БД — Neon PostgreSQL (бесплатный проект); строка подключения обязана содержать `sslmode=require`. HTTPS даёт Render, поэтому cookie `__Host-tf_sid`/`tf_csrf` работают штатно. `TRUSTED_ORIGIN` должен точно совпадать с URL сервиса. Free-план Render и Neon засыпают — первый запрос после паузы может быть медленным (НФТ-23).
+БД — Neon PostgreSQL (бесплатный проект); HTTPS даёт Render, поэтому cookie `__Host-tf_sid` и `tf_csrf` работают штатно. Free-план Render и Neon засыпают после простоя — первый запрос после паузы может быть медленным (НФТ-23).
