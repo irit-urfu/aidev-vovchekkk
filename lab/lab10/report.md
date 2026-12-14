@@ -174,7 +174,7 @@
 |---|---|---|---|
 | Все тесты | `.venv\Scripts\python.exe -m pytest -v` | **191 passed** (29.91s) | `pytest_final.txt` |
 | Типы | `.venv\Scripts\python.exe -m mypy backend db` | **Success: no issues found in 43 source files** | `mypy_final.txt` |
-| Сборка SPA | `npm --prefix frontend run build` | `tsc --noEmit` + `vite build` (built in 3.02s) | `frontend_build.txt` |
+| Сборка SPA | `npm --prefix frontend run build` | `tsc --noEmit` + `vite build` (built in 3.06s) | `frontend_build.txt` |
 | Запуск по README | `uvicorn backend.app.main:app --port 8011` | `/health/live`=200, `/`=200 (SPA), `/api/v1/me` без сессии=401 | `server_smoke.txt` |
 | E2E Playwright (Chromium) | `npx playwright test --project=chromium` | **6 passed** | `e2e_chromium.txt` |
 | E2E Playwright (все 3 движка) | `npx playwright test` (Chromium/Firefox/WebKit, HTTPS) | **18 passed** (3.0m) | `e2e_all.txt` |
@@ -362,7 +362,7 @@ E2E `18 passed` (3 браузера), smoke `200`/`401` подтверждён, 
 | Шаг | Команда / действие | Результат |
 |---|---|---|
 | Сборка образа | `docker build -t vovchekkk/tripflow:lab10 .` (из корня проекта) | образ `docker.io/vovchekkk/tripflow:lab10` |
-| Публикация | `docker push vovchekkk/tripflow:lab10` | актуальный digest `sha256:4b590985e49bd7270cc3f3aa732ca43b3044ef3d22ed8d9751347d7f5a7c13ab` (ранее `1dc66458…`, `37d3d28f…`, `68b6c6e2…`, `55799b80…`, `ae95f87e…`) |
+| Публикация | `docker push vovchekkk/tripflow:lab10` | актуальный digest `sha256:a563c53c68e8bd01fcce74f1310cb13526c6cbde8a2e123cd6b4f376be82a7a7` (ранее `1dc66458…`, `37d3d28f…`, `68b6c6e2…`, `55799b80…`, `ae95f87e…`, `4b590985…`) |
 | Render | New Web Service → «Deploy an existing image» → `docker.io/vovchekkk/tripflow:lab10` | сервис `https://tripflow-ikv2.onrender.com` (тариф Free) |
 | Переменные окружения | `DATABASE_URL` (Neon, `?sslmode=require`), `POI_HMAC_SECRET`, `TRUSTED_ORIGIN=https://tripflow-ikv2.onrender.com` | заданы (значения не в репозитории) |
 | Health Check Path | `/health/ready` | — |
@@ -389,7 +389,7 @@ E2E `18 passed` (3 браузера), smoke `200`/`401` подтверждён, 
   она **не является причиной дефекта** и поведение/НФТ не меняет (таймауты те же).
 * **Правка логирования в `health_ready` — оставлена** как полезная диагностика (именно она дала ответ).
 * **Регрессия после финальных правок:** полный прогон — **191 passed**, `mypy` = 0 (43 файла), E2E — **18 passed**.
-* Коммит `b5777f8` (readiness fix, digest `sha256:1dc66458…`), `404e85c`/`f0cc133` (UI валидации, digest `sha256:37d3d28f…`), `ba558f1` (Overpass `.fr`, digest `sha256:55799b80…`); итоговый образ `vovchekkk/tripflow:lab10` (digest `sha256:4b590985…`).
+* Коммит `b5777f8` (readiness fix, digest `sha256:1dc66458…`), `404e85c`/`f0cc133` (UI валидации, digest `sha256:37d3d28f…`), `ba558f1` (Overpass `.fr`, digest `sha256:55799b80…`); итоговый образ `vovchekkk/tripflow:lab10` (digest `sha256:a563c53c…`).
 * **Дефект интерфейса, найденный при прод-проверке, и его исправление.** Форма регистрации возвращала
   общее сообщение «Проверьте правильность заполнения полей» без указания поля. Причина — клиент не
   показывал массив `fields` из ответа `400 VALIDATION_FAILED`; при проверке пароля (требование ≥12
@@ -404,7 +404,7 @@ E2E `18 passed` (3 браузера), smoke `200`/`401` подтверждён, 
 исключений в readiness-проверке привело к неверному первому диагнозу и лишней правке; добавленное
 логирование сразу показало реальную причину.
 
-**Статус проверки (честно):** после Manual Deploy на живом `https://tripflow-ikv2.onrender.com` (версия `ba558f1`) подтверждены `/health/live = 200`, `/health/ready = 200`, `GET /pois` = 50 точек по Риму и серия `3+1` прогонов `k6` (`k6_render_runs.txt`). Итоговый образ `sha256:4b590985…` ждёт очередного Manual Deploy на Render.
+**Статус проверки (честно):** после Manual Deploy на живом `https://tripflow-ikv2.onrender.com` (версия `ba558f1`) подтверждены `/health/live = 200`, `/health/ready = 200`, `GET /pois` = 50 точек по Риму и серия `3+1` прогонов `k6` (`k6_render_runs.txt`). Итоговый образ `sha256:a563c53c…` (оптимизация карты, фикс маркеров, favicon по Figma) ждёт очередного Manual Deploy на Render.
 
 ---
 
