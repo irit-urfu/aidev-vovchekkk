@@ -423,27 +423,36 @@ export function PlacesPanel(props: {
         </>
       ) : (
         <>
-          <TextField
-            label={t('searchPlacesLabel')}
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder={t('searchPlacesPlaceholder')}
-            icon={<IconSearch size={16} />}
-            disabled={poiRateSeconds > 0}
-            hint={t('searchVisibleHint')}
-            action={
-              searchQuery !== '' ? (
-                <button
-                  type="button"
-                  className="input__action"
-                  aria-label={t('close')}
-                  onClick={() => setSearchQuery('')}
-                >
-                  <IconX size={16} />
-                </button>
-              ) : undefined
-            }
-          />
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (pois.length === 0) {
+                void searchPois();
+              }
+            }}
+          >
+            <TextField
+              label={t('searchPlacesLabel')}
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder={t('searchPlacesPlaceholder')}
+              icon={<IconSearch size={16} />}
+              disabled={poiRateSeconds > 0}
+              hint={pois.length > 0 ? `${t('searchVisibleHint')}: ${pois.length}` : t('searchHintPrompt')}
+              action={
+                searchQuery !== '' ? (
+                  <button
+                    type="button"
+                    className="input__action"
+                    aria-label={t('close')}
+                    onClick={() => setSearchQuery('')}
+                  >
+                    <IconX size={16} />
+                  </button>
+                ) : undefined
+              }
+            />
+          </form>
 
           {poiRateSeconds > 0 ? (
             <>
@@ -499,6 +508,15 @@ export function PlacesPanel(props: {
               >
                 <IconPlus size={16} />
                 <span>{t('savePlace')}</span>
+              </Button>
+              <Button
+                variant="outline"
+                block
+                onClick={() => void searchPois()}
+                disabled={pending || poiRateSeconds > 0 || !poiZoomOk}
+              >
+                <IconSearch size={16} />
+                <span>{t('searchRetryBtn')}</span>
               </Button>
             </>
           ) : (

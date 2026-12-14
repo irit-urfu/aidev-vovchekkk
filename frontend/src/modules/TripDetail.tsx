@@ -493,7 +493,7 @@ export function TripDetail(props: { tripId: string; currentUserLogin: string; on
             })}
           </div>
 
-          <div className="row" style={{ gap: 12 }}>
+          <div className="row" style={{ gap: 12, flexShrink: 0 }}>
             {day !== null ? (
               <span className="muted" style={{ fontSize: 12, lineHeight: '17px' }}>
                 {t('versionSaved', { n: day.dayVersion })}

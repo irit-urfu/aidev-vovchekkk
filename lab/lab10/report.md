@@ -172,12 +172,12 @@
 
 | Проверка | Команда | Результат | Evidence |
 |---|---|---|---|
-| Все тесты | `.venv\Scripts\python.exe -m pytest -v` | **191 passed** (22.79s) | `pytest_final.txt` |
+| Все тесты | `.venv\Scripts\python.exe -m pytest -v` | **191 passed** (23.79s) | `pytest_final.txt` |
 | Типы | `.venv\Scripts\python.exe -m mypy backend db` | **Success: no issues found in 43 source files** | `mypy_final.txt` |
-| Сборка SPA | `npm --prefix frontend run build` | `tsc --noEmit` + `vite build` (built in 2.47s) | `frontend_build.txt` |
+| Сборка SPA | `npm --prefix frontend run build` | `tsc --noEmit` + `vite build` (built in 2.49s) | `frontend_build.txt` |
 | Запуск по README | `uvicorn backend.app.main:app --port 8011` | `/health/live`=200, `/`=200 (SPA), `/api/v1/me` без сессии=401 | `server_smoke.txt` |
-| E2E Playwright (Chromium) | `npx playwright test --project=chromium` | **6 passed** (38.5s) | `e2e_chromium.txt` |
-| E2E Playwright (все 3 движка) | `npx playwright test` (Chromium/Firefox/WebKit, HTTPS) | **18 passed** (2.8m) | `e2e_all.txt` |
+| E2E Playwright (Chromium) | `npx playwright test --project=chromium` | **6 passed** (38.9s) | `e2e_chromium.txt` |
+| E2E Playwright (все 3 движка) | `npx playwright test` (Chromium/Firefox/WebKit, HTTPS) | **18 passed** (2.3m) | `e2e_all.txt` |
 | Нагрузка k6 | `docker run ... grafana/k6 run tests/load/k6_smoke.js` | p(95)=166 мс, p(99)=1,24 с, 0% ошибок, 780/780 checks | `k6_smoke.txt` |
 | Бэкап `age` | `powershell -File scripts\backup_db.ps1` | sha256 дампа и расшифровки совпадают | `backup_age.txt` |
 
@@ -240,6 +240,8 @@
 6. **Документация и артефакты:** устранены устаревшие цифры и противоречия в `report.md`, `README.md`, `docs/mvp-completeness.md`, `docs/testing.md`,
    `docs/nfr-checklist.md`, `docs/architecture.md`, `docs/design.md`, `tasks/T-007.md`, `tasks/T-009.md`; все артефакты `lab/lab10/evidence/`
    и Docker-образ `vovchekkk/tripflow:lab10` пересняты на актуальном коде.
+7. **Прод-фикс Overpass и полосы дней:** по скриншоту живого стенда добавлено зеркало `overpass.openstreetmap.fr`,
+   фильтр `["name"]`, проверка `remark`, `TIMEOUT_SECONDS = 4.0`, кнопка повтора поиска после 502 и однострочная прокрутка `.daystrip`.
 
 ---
 
@@ -362,7 +364,7 @@ E2E `18 passed` (3 браузера), smoke `200`/`401` подтверждён, 
 | Шаг | Команда / действие | Результат |
 |---|---|---|
 | Сборка образа | `docker build -t vovchekkk/tripflow:lab10 .` (из корня проекта) | образ `docker.io/vovchekkk/tripflow:lab10` |
-| Публикация | `docker push vovchekkk/tripflow:lab10` | актуальный digest `sha256:68b6c6e2afae5e9a4fb721f28afcf4af4c149237471782437e1724196d1755e1` (ранее `1dc66458…`, `37d3d28f…`) |
+| Публикация | `docker push vovchekkk/tripflow:lab10` | актуальный digest `sha256:55799b80e9117192bbdb50770df220c5dd09e1d44dec63057cc54e1f8c9d3af5` (ранее `1dc66458…`, `37d3d28f…`, `68b6c6e2…`) |
 | Render | New Web Service → «Deploy an existing image» → `docker.io/vovchekkk/tripflow:lab10` | сервис `https://tripflow-ikv2.onrender.com` (тариф Free) |
 | Переменные окружения | `DATABASE_URL` (Neon, `?sslmode=require`), `POI_HMAC_SECRET`, `TRUSTED_ORIGIN=https://tripflow-ikv2.onrender.com` | заданы (значения не в репозитории) |
 | Health Check Path | `/health/ready` | — |
@@ -389,7 +391,7 @@ E2E `18 passed` (3 браузера), smoke `200`/`401` подтверждён, 
   она **не является причиной дефекта** и поведение/НФТ не меняет (таймауты те же).
 * **Правка логирования в `health_ready` — оставлена** как полезная диагностика (именно она дала ответ).
 * **Регрессия после финальных правок:** полный прогон — **191 passed**, `mypy` = 0 (43 файла), E2E — **18 passed**.
-* Коммит `b5777f8` (readiness fix, digest `sha256:1dc66458…`), `404e85c`/`f0cc133` (UI валидации, digest `sha256:37d3d28f…`); после финализации пересобран и опубликован итоговый образ `vovchekkk/tripflow:lab10` (digest `sha256:68b6c6e2…`).
+* Коммит `b5777f8` (readiness fix, digest `sha256:1dc66458…`), `404e85c`/`f0cc133` (UI валидации, digest `sha256:37d3d28f…`); после финализации пересобран и опубликован итоговый образ `vovchekkk/tripflow:lab10` (digest `sha256:55799b80…`).
 * **Дефект интерфейса, найденный при прод-проверке, и его исправление.** Форма регистрации возвращала
   общее сообщение «Проверьте правильность заполнения полей» без указания поля. Причина — клиент не
   показывал массив `fields` из ответа `400 VALIDATION_FAILED`; при проверке пароля (требование ≥12

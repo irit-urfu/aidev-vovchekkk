@@ -915,8 +915,11 @@ a:focus-visible {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  min-width: 0;
   flex: 1;
+  scrollbar-width: thin;
 }
 
 .daychip {

@@ -127,6 +127,8 @@ const ru = {
   searchPlacesLabel: 'Поиск мест на карте',
   searchPlacesPlaceholder: 'Например: Колизей',
   searchVisibleHint: 'Найдено в видимой области карты (zoom ≥ 13)',
+  searchHintPrompt: 'Нажмите «Искать на карте», чтобы загрузить места (zoom ≥ 13)',
+  searchRetryBtn: 'Повторить поиск по карте',
   poiQuotaHint: 'Осталось запросов: {n} из 2 за минуту',
   poiRateLimitBanner: 'Поиск приостановлен для защиты от перегрузки картографического сервера. Повторите через {s} сек.',
   poiNextRequestTimer: 'Следующий запрос доступен через {time}',

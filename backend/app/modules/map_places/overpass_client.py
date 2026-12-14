@@ -15,13 +15,15 @@ from backend.app.shared.errors import AppError
 # Список зеркал Overpass API: пробуем по порядку, пока одно не ответит (ФТ-35, НФТ-25).
 # osm.ch/osm.jp намеренно не включены — они содержат только региональные данные.
 OVERPASS_URLS: tuple[str, ...] = (
+    "https://overpass.openstreetmap.fr/api/interpreter",
     "https://overpass-api.de/api/interpreter",
     "https://z.overpass-api.de/api/interpreter",
     "https://lz4.overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 )
-TIMEOUT_SECONDS = 2.0
+TIMEOUT_SECONDS = 4.0
 MAX_RESULTS = 50
 USER_AGENT = "TripFlow/0.1 (educational project; Overpass API client)"
 _UNAVAILABLE_MESSAGE = (
@@ -108,6 +110,12 @@ class HttpOverpassClient:
                 data: object = json.loads(raw.decode("utf-8"))
             except (json.JSONDecodeError, UnicodeDecodeError):
                 continue
+            if (
+                isinstance(data, dict)
+                and not data.get("elements")
+                and "remark" in data
+            ):
+                continue
             return _parse_elements(data)
         raise AppError(502, "OVERPASS_UNAVAILABLE", _UNAVAILABLE_MESSAGE)
 
@@ -115,9 +123,9 @@ class HttpOverpassClient:
     def _build_query(bbox: Bbox) -> str:
         area = f"{bbox.min_lat},{bbox.min_lon},{bbox.max_lat},{bbox.max_lon}"
         return (
-            "[out:json][timeout:2];("
-            f'node["amenity"]({area});'
-            f'node["tourism"]({area});'
+            "[out:json][timeout:4];("
+            f'node({area})["amenity"]["name"];'
+            f'node({area})["tourism"]["name"];'
             f");out center {MAX_RESULTS};"
         )
 
