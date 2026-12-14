@@ -45,17 +45,19 @@ $ .venv\Scripts\python.exe -m pytest -v
 $ .venv\Scripts\python.exe -m mypy backend db
 Success: no issues found in 43 source files
 $ npm --prefix frontend run build
-tsc --noEmit && vite build -> built in 2.69s
+tsc --noEmit && vite build -> built in 2.56s
 $ Push-Location tests\e2e; npx playwright test --project=chromium
-6 passed (43.6s, после правки пагинации в TripsScreen; полный прогон 3 браузеров до правки строки пагинации: 18 passed в 2.8m)
+6 passed (44.3s)
+$ Push-Location tests\e2e; npx playwright test
+18 passed (3.2m)
 
 ## 7. Финальный образ после правок (2026-12-15)
 $ docker build -t vovchekkk/tripflow:lab10 . && docker push vovchekkk/tripflow:lab10
 ...
-lab10: digest: sha256:9f64440e31aa045a329d7b7e97becdef4f72a2bb955ae5153bb81e9573e83086 size: 856
+lab10: digest: sha256:24d17f8ae47fee2cd63bab92599002cae99c2615f2a2b2ffb546845a355e8116 size: 856
 
 ## 8. Статус проверки живого Render (`https://tripflow-ikv2.onrender.com`)
 * Подтверждено на живом инстансе после Manual Deploy образа `ba558f1`:
   `GET /health/live` -> 200, `GET /health/ready` -> 200, `GET /api/v1/trips/:id/pois` (Рим) -> 200 (50 POI).
 * Серия k6 3+1 прогонов (`k6_render_runs.txt`): 3 прогона по 219 запросов (10 VU, 0% ошибок, p95 <= 488 мс) + 4-й прогон с мутациями (165 запросов, 10 VU, 0% ошибок, mutation p95 = 403.39 мс).
-* Финальный образ `sha256:9f64440e…` содержит клиентскую ref-оптимизацию `MapPanel`/`TripDetail`, сохранение класса `maplibregl-marker` при выделении, обновлённый favicon по Figma `LogoMark`, всплывающий диалог выбора времени посещения, фикс пагинации `{pages}` и ограничение широкого `zoom 13` bbox вокруг центра в `overpass_client` (`0.04° × 0.05°`, `TIMEOUT_SECONDS = 8.0`, `maps.mail.ru` на 2-м месте); ждёт очередного Manual Deploy на Render.
+* Финальный образ `sha256:24d17f8a…` содержит клиентскую ref-оптимизацию `MapPanel`/`TripDetail`, сохранение класса `maplibregl-marker` при выделении, обновлённый favicon по Figma `LogoMark`, всплывающий диалог выбора времени посещения, фикс пагинации `{pages}`, ограничение широкого `zoom 13` bbox вокруг центра в `overpass_client` и привязку карточки превью `.map-preview` рядом с выбранным маркером; ждёт очередного Manual Deploy на Render.

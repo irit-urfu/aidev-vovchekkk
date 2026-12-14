@@ -22,6 +22,40 @@ function hasWebGL(): boolean {
   }
 }
 
+const PREVIEW_WIDTH = 300;
+const PREVIEW_HEIGHT = 196;
+const PREVIEW_GAP = 22;
+const PREVIEW_MARGIN = 12;
+
+function computePreviewPosition(
+  markerX: number,
+  markerY: number,
+  width: number,
+  height: number,
+): { left: number; top: number } {
+  const maxLeft = Math.max(PREVIEW_MARGIN, width - PREVIEW_WIDTH - PREVIEW_MARGIN);
+  const maxTop = Math.max(PREVIEW_MARGIN, height - PREVIEW_HEIGHT - PREVIEW_MARGIN);
+  const fitsRight = markerX + PREVIEW_GAP + PREVIEW_WIDTH <= width - PREVIEW_MARGIN;
+  const fitsLeft = markerX - PREVIEW_GAP - PREVIEW_WIDTH >= PREVIEW_MARGIN;
+  if (fitsRight || fitsLeft) {
+    const left = fitsRight
+      ? markerX + PREVIEW_GAP
+      : markerX - PREVIEW_GAP - PREVIEW_WIDTH;
+    const top = Math.max(PREVIEW_MARGIN, Math.min(maxTop, Math.round(markerY - 44)));
+    return { left: Math.round(left), top };
+  }
+  const left = Math.max(
+    PREVIEW_MARGIN,
+    Math.min(maxLeft, Math.round(markerX - PREVIEW_WIDTH / 2)),
+  );
+  const preferTop = markerY - PREVIEW_GAP - PREVIEW_HEIGHT;
+  const top =
+    preferTop >= PREVIEW_MARGIN
+      ? Math.round(preferTop)
+      : Math.min(maxTop, Math.round(markerY + PREVIEW_GAP));
+  return { left, top };
+}
+
 function projectPoints(activities: ActivityItem[]): { x: number; y: number }[] {
   if (activities.length === 0) {
     return [];
@@ -78,6 +112,7 @@ export function MapPanel(props: {
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<{ id: string; marker: maplibregl.Marker; element: HTMLButtonElement }[]>([]);
   const selectedIdRef = useRef<string | null>(selectedActivityId);
+  const selectedCoordsRef = useRef<[number, number] | null>(null);
   const onSelectRef = useRef(onSelectActivity);
   const onViewportRef = useRef(onViewportChange);
   const [degraded, setDegraded] = useState<boolean>(() => !hasWebGL());
@@ -86,6 +121,26 @@ export function MapPanel(props: {
   const [retryKey, setRetryKey] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<UiError | null>(null);
+  const [previewPos, setPreviewPos] = useState<{ left: number; top: number } | null>(null);
+
+  const syncPreviewPosition = useCallback((): void => {
+    const coords = selectedCoordsRef.current;
+    const map = mapRef.current;
+    const container = containerRef.current;
+    if (coords === null || map === null || container === null || degraded || offlineMap) {
+      setPreviewPos(null);
+      return;
+    }
+    const point = map.project(coords);
+    setPreviewPos(
+      computePreviewPosition(
+        point.x,
+        point.y,
+        container.clientWidth,
+        container.clientHeight,
+      ),
+    );
+  }, [degraded, offlineMap]);
 
   useEffect(() => {
     selectedIdRef.current = selectedActivityId;
@@ -147,9 +202,20 @@ export function MapPanel(props: {
       setDegraded(true);
       return;
     }
-    map.on('load', () => emitMapViewport(map));
-    map.on('moveend', () => emitMapViewport(map));
-    map.on('zoomend', () => emitMapViewport(map));
+    map.on('load', () => {
+      emitMapViewport(map);
+      syncPreviewPosition();
+    });
+    map.on('move', syncPreviewPosition);
+    map.on('moveend', () => {
+      emitMapViewport(map);
+      syncPreviewPosition();
+    });
+    map.on('zoomend', () => {
+      emitMapViewport(map);
+      syncPreviewPosition();
+    });
+    map.on('resize', syncPreviewPosition);
     map.on('error', () => {
       if (!navigator.onLine) {
         setOfflineMap(true);
@@ -163,7 +229,7 @@ export function MapPanel(props: {
       map.remove();
       mapRef.current = null;
     };
-  }, [trip.cityLat, trip.cityLon, offlineMap, degraded, retryKey, emitMapViewport]);
+  }, [trip.cityLat, trip.cityLon, offlineMap, degraded, retryKey, emitMapViewport, syncPreviewPosition]);
 
   const activities = day?.activities ?? [];
 
@@ -261,6 +327,12 @@ export function MapPanel(props: {
     () => activities.find((item) => item.id === selectedActivityId) ?? null,
     [activities, selectedActivityId],
   );
+
+  useEffect(() => {
+    selectedCoordsRef.current =
+      selectedActivity !== null ? [selectedActivity.lon, selectedActivity.lat] : null;
+    syncPreviewPosition();
+  }, [selectedActivity, syncPreviewPosition]);
 
   const removeSelected = async (): Promise<void> => {
     if (day === null || selectedActivity === null) {
@@ -465,7 +537,16 @@ export function MapPanel(props: {
       ) : null}
 
       {selectedActivity !== null && day !== null ? (
-        <div className="map-preview" style={embedded ? { left: 24, top: 'auto', bottom: 24 } : undefined}>
+        <div
+          className="map-preview"
+          style={
+            previewPos !== null
+              ? { left: previewPos.left, top: previewPos.top, bottom: 'auto' }
+              : embedded
+                ? { left: 24, top: 'auto', bottom: 24 }
+                : undefined
+          }
+        >
           <div>
             <Badge tone={selectedActivity.origin === 'poi' ? 'pine' : 'moss'}>
               {selectedActivity.origin === 'poi' ? t('poi') : t('customPlace')}

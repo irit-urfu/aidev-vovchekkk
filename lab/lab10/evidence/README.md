@@ -15,10 +15,10 @@
 | `backup_age.txt` | Учебный прогон `scripts/backup_db.ps1` (`2026-12-13`, `pg_dump` → `age` → расшифровка) | `plain_bytes=37905`, `sha256` совпадают (`decrypt_matches_plain=True`) |
 | `backup_restore_verify.txt` | Полное восстановление `scripts/verify_backup_restore.ps1` в чистую БД `tripflow_restore_test` (`2026-12-15`) | `164 722 Б <= 40 MiB`, паритет 10 таблиц, `13` FK (`0` ошибок), старт FastAPI (`/health/ready=200`), RTO `37.63 с <= 4 ч` |
 | `backup_ci_verify.txt` | Проверка `.github/workflows/backup.yml` и `backup-check.yml` (`НФТ-29..31`, `2026-12-15`) | Суточный `cron`, 40/280 MiB, контроль `36h` (симуляция `37h -> exit 1`) |
-| `frontend_build.txt` | Сборка SPA (`npm --prefix frontend run build`, `2026-12-15`) | `tsc --noEmit && vite build`, 47 модулей, `built in 2.69s` |
+| `frontend_build.txt` | Сборка SPA (`npm --prefix frontend run build`, `2026-12-15`) | `tsc --noEmit && vite build`, 47 модулей, `built in 2.56s` |
 | `mypy_final.txt` | Проверка типов (`.venv\Scripts\python.exe -m mypy backend db`, `2026-12-15`) | `Success: no issues found in 43 source files` |
 | `pytest_final.txt` | Полный регресс backend (`.venv\Scripts\python.exe -m pytest -v`, `2026-12-15`) | `195 passed, 196 warnings in 23.43s` (unit + API на `tripflow_test`) |
 | `server_smoke.txt` | Smoke live uvicorn (`GET /health/live`, `GET /`, `GET /api/v1/me`, `2026-12-14`) | `200 {"status":"ok"}`, `200` SPA, `401 UNAUTHORIZED` |
-| `e2e_chromium.txt` | Playwright E2E в Chromium (`npx playwright test --project=chromium`, `2026-12-15`) | `6 passed (43.6s)` (`auth`, `trips`, `collaboration`, `schedule_map` с проверкой маркеров и time-picker, `accessibility` ×2) |
-| `e2e_all.txt` | Полный Playwright E2E по HTTPS (Chromium/Firefox/WebKit, `2026-12-15`) | `18 passed (2.8m)` (6 сценариев × 3 браузера, `tripflow_e2e`) |
-| `render_deploy.txt` | История деплоя Render + Docker `vovchekkk/tripflow:lab10` + живая проверка | Живой Render проверен (`200`, 50 POI, 4x k6); финальный digest `sha256:9f64440e31aa045a329d7b7e97becdef4f72a2bb955ae5153bb81e9573e83086` |
+| `e2e_chromium.txt` | Playwright E2E в Chromium (`npx playwright test --project=chromium`, `2026-12-15`) | `6 passed (44.3s)` (`auth`, `trips`, `collaboration`, `schedule_map` с проверкой маркеров, превью и time-picker, `accessibility` ×2) |
+| `e2e_all.txt` | Полный Playwright E2E по HTTPS (Chromium/Firefox/WebKit, `2026-12-15`) | `18 passed (3.2m)` (6 сценариев × 3 браузера, `tripflow_e2e`) |
+| `render_deploy.txt` | История деплоя Render + Docker `vovchekkk/tripflow:lab10` + живая проверка | Живой Render проверен (`200`, 50 POI, 4x k6); финальный digest `sha256:24d17f8ae47fee2cd63bab92599002cae99c2615f2a2b2ffb546845a355e8116` |

@@ -129,7 +129,18 @@ test('E2E-SCH-MAP-01: каталог мест, расписание дня и к
     .evaluate((el) => el.classList.contains('maplibregl-marker'));
   await page.locator('.activity').first().click();
   await expect(page.locator('.marker').first()).toHaveClass(/marker--active/);
+  await expect(page.locator('.map-preview')).toBeVisible();
   await page.waitForTimeout(200);
+  const activeMarkerBox = await page.locator('.marker').first().boundingBox();
+  const previewBox = await page.locator('.map-preview').boundingBox();
+  expect(activeMarkerBox).not.toBeNull();
+  expect(previewBox).not.toBeNull();
+  const horizontalGap = Math.max(
+    0,
+    previewBox!.x - (activeMarkerBox!.x + activeMarkerBox!.width),
+    activeMarkerBox!.x - (previewBox!.x + previewBox!.width),
+  );
+  expect(horizontalGap).toBeLessThanOrEqual(40);
   const markerBoxAfter = await page.locator('.marker').nth(1).boundingBox();
   const hasMaplibreAfter = await page
     .locator('.marker')

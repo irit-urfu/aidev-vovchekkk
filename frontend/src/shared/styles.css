@@ -2042,13 +2042,6 @@ a:focus-visible {
   .map-canvas {
     min-height: 420px;
   }
-
-  .map-preview {
-    left: 16px;
-    top: auto;
-    bottom: 16px;
-    width: calc(100% - 32px);
-  }
 }
 
 .trip-mobile-catalog {
@@ -2061,7 +2054,10 @@ a:focus-visible {
   }
 
   .map-preview {
-    bottom: 80px;
+    left: 16px !important;
+    top: auto !important;
+    bottom: 80px !important;
+    width: calc(100% - 32px);
   }
 
   .topbar {
