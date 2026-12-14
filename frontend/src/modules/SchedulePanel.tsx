@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { api } from '../shared/api';
 import { t } from '../shared/i18n';
@@ -21,6 +21,7 @@ import {
   IconGrip,
   IconPlus,
   IconTrash,
+  IconX,
 } from '../shared/icons';
 import { dayNumber, formatDayShort } from '../shared/format';
 import type { ActivityItem, DayResponse, TripCard } from '../shared/types';
@@ -30,6 +31,126 @@ function originBadge(activity: ActivityItem): ReactElement {
     <Badge tone="pine">{t('poi')}</Badge>
   ) : (
     <Badge tone="moss">{t('customPlace')}</Badge>
+  );
+}
+
+const HOURS = Array.from({ length: 24 }, (_, idx) => String(idx).padStart(2, '0'));
+const MINUTES = Array.from({ length: 12 }, (_, idx) => String(idx * 5).padStart(2, '0'));
+
+function TimePickerPopup(props: {
+  initialValue: string | null;
+  anchorRect: DOMRect;
+  onApply: (value: string) => void;
+  onClose: () => void;
+}): ReactElement {
+  const { initialValue, anchorRect, onApply, onClose } = props;
+  const parts = initialValue !== null && /^\d{2}:\d{2}$/.test(initialValue) ? initialValue.split(':') : ['10', '00'];
+  const [hour, setHour] = useState(parts[0]);
+  const [minute, setMinute] = useState(parts[1]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  const width = 312;
+  const estHeight = 408;
+  const left = Math.max(8, Math.min(window.innerWidth - width - 8, anchorRect.right - width));
+  const openAbove = anchorRect.bottom + 8 + estHeight > window.innerHeight && anchorRect.top > estHeight;
+  const top = Math.max(
+    8,
+    openAbove
+      ? anchorRect.top - estHeight - 8
+      : Math.min(window.innerHeight - estHeight - 8, anchorRect.bottom + 8),
+  );
+
+  return (
+    <div
+      className="timepop-backdrop"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        className="timepop"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('selectTimeTitle')}
+        style={{ left, top }}
+      >
+        <div className="timepop__head">
+          <span className="timepop__title">{t('selectTimeTitle')}</span>
+          <span className="timepop__preview">{`${hour}:${minute}`}</span>
+          <IconButton ariaLabel={t('close')} onClick={onClose}>
+            <IconX size={16} />
+          </IconButton>
+        </div>
+
+        <div className="timepop__section" role="group" aria-label={t('hoursLabel')}>
+          <span className="timepop__label">{t('hoursLabel')}</span>
+          <div className="timepop__grid">
+            {HOURS.map((h) => (
+              <button
+                key={h}
+                type="button"
+                className={hour === h ? 'timepop__cell timepop__cell--active' : 'timepop__cell'}
+                aria-pressed={hour === h}
+                onClick={() => setHour(h)}
+              >
+                {h}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="timepop__section" role="group" aria-label={t('minutesLabel')}>
+          <span className="timepop__label">{t('minutesLabel')}</span>
+          <div className="timepop__grid">
+            {MINUTES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={minute === m ? 'timepop__cell timepop__cell--active' : 'timepop__cell'}
+                aria-pressed={minute === m}
+                onClick={() => setMinute(m)}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="timepop__foot">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              onApply('');
+              onClose();
+            }}
+          >
+            {t('clearTime')}
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => {
+              onApply(`${hour}:${minute}`);
+              onClose();
+            }}
+          >
+            {t('applyTime')}
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -45,11 +166,8 @@ function ActivityRow(props: {
   onRemove: (activityId: string) => void;
 }): ReactElement {
   const { activity, index, total, selected, pending, onSelect, onMove, onTime, onRemove } = props;
-  const [time, setTime] = useState(activity.visitTime ?? '');
-
-  useEffect(() => {
-    setTime(activity.visitTime ?? '');
-  }, [activity.visitTime]);
+  const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
 
   return (
     <div
@@ -75,28 +193,41 @@ function ActivityRow(props: {
       </div>
 
       <div className="activity__side" onClick={(event) => event.stopPropagation()}>
-        <input
-          className="activity__time"
+        <button
+          ref={buttonRef}
+          type="button"
+          className={
+            activity.visitTime === null
+              ? 'activity__time activity__time-btn activity__time-btn--empty'
+              : 'activity__time activity__time-btn'
+          }
           aria-label={t('visitTime')}
-          value={time}
-          placeholder="—"
-          size={5}
-          style={{
-            border: 'none',
-            background: 'none',
-            width: 44,
-            textAlign: 'right',
-            outline: 'none',
-            color: 'var(--ink)',
-          }}
-          onChange={(event) => setTime(event.target.value)}
-          onBlur={() => {
-            const normalized = time.trim();
-            if (normalized !== (activity.visitTime ?? '')) {
-              onTime(activity.id, normalized);
+          aria-haspopup="dialog"
+          aria-expanded={anchorRect !== null}
+          disabled={pending}
+          onClick={() => {
+            if (buttonRef.current !== null) {
+              setAnchorRect(buttonRef.current.getBoundingClientRect());
             }
           }}
-        />
+        >
+          {activity.visitTime ?? '—'}
+        </button>
+        {anchorRect !== null ? (
+          <TimePickerPopup
+            initialValue={activity.visitTime}
+            anchorRect={anchorRect}
+            onClose={() => {
+              setAnchorRect(null);
+              buttonRef.current?.focus();
+            }}
+            onApply={(value) => {
+              if (value !== (activity.visitTime ?? '')) {
+                onTime(activity.id, value);
+              }
+            }}
+          />
+        ) : null}
         <div className="activity__actions">
           <IconButton
             small

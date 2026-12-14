@@ -41,10 +41,14 @@ test('E2E-SCH-MAP-01: каталог мест, расписание дня и к
   await expect(drawer.getByText(/Нельзя удалить место, так как оно запланировано/)).toBeVisible();
   await drawer.getByRole('button', { name: 'Закрыть' }).first().click();
 
-  const firstTimeInput = page.getByLabel('Время').first();
-  await firstTimeInput.fill('14:00');
-  await firstTimeInput.blur();
-  await expect(firstTimeInput).toHaveValue('14:00');
+  const firstTimeBtn = page.getByRole('button', { name: 'Время' }).first();
+  await firstTimeBtn.click();
+  const timeDialog = page.getByRole('dialog', { name: 'Время посещения' });
+  await expect(timeDialog).toBeVisible();
+  await timeDialog.getByRole('group', { name: 'Часы' }).getByRole('button', { name: '14', exact: true }).click();
+  await timeDialog.getByRole('group', { name: 'Минуты' }).getByRole('button', { name: '00', exact: true }).click();
+  await timeDialog.getByRole('button', { name: 'Применить' }).click();
+  await expect(firstTimeBtn).toHaveText('14:00');
 
   await page.getByRole('button', { name: 'Опустить' }).first().click();
   await expect(page.locator('.activity__name').first()).toHaveText('Отель Artemis');
@@ -53,13 +57,13 @@ test('E2E-SCH-MAP-01: каталог мест, расписание дня и к
   await expect(page.getByText('На этот день ещё ничего не запланировано')).toBeVisible();
   await page.getByRole('button', { name: /День 1/ }).click();
   await expect(page.locator('.activity__name').first()).toHaveText('Отель Artemis');
-  await expect(page.getByLabel('Время').nth(1)).toHaveValue('14:00');
+  await expect(page.getByRole('button', { name: 'Время' }).nth(1)).toHaveText('14:00');
 
   await page.reload();
   await expect(page.locator('.trip-card').first()).toBeVisible();
   await page.locator('.trip-card').first().getByRole('button', { name: 'Открыть' }).click();
   await expect(page.locator('.activity__name').first()).toHaveText('Отель Artemis');
-  await expect(page.getByLabel('Время').nth(1)).toHaveValue('14:00');
+  await expect(page.getByRole('button', { name: 'Время' }).nth(1)).toHaveText('14:00');
 
   await page.getByRole('button', { name: 'Каталог' }).click();
   const catalogDialog = page.getByRole('dialog', { name: 'Каталог мест' });

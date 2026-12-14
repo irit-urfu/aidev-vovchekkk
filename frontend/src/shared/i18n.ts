@@ -241,6 +241,11 @@ const ru = {
   customPlacePlaceholder: 'Отель Artemis',
   coordsInvalid: 'Проверьте корректность координат (широта −90…90, долгота −180…180)',
   tripVersionConflict: 'Поездка была изменена; данные обновлены',
+  selectTimeTitle: 'Время посещения',
+  hoursLabel: 'Часы',
+  minutesLabel: 'Минуты',
+  clearTime: 'Очистить',
+  applyTime: 'Применить',
 };
 
 export type Dictionary = typeof ru;
