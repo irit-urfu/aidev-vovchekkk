@@ -16,14 +16,17 @@ from backend.app.shared.errors import AppError
 # osm.ch/osm.jp намеренно не включены — они содержат только региональные данные.
 OVERPASS_URLS: tuple[str, ...] = (
     "https://overpass.openstreetmap.fr/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
     "https://overpass-api.de/api/interpreter",
     "https://z.overpass-api.de/api/interpreter",
     "https://lz4.overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 )
-TIMEOUT_SECONDS = 4.0
+TIMEOUT_SECONDS = 8.0
+_OVERPASS_QUERY_TIMEOUT = 7
+_MAX_SPAN_LAT = 0.04
+_MAX_SPAN_LON = 0.05
 MAX_RESULTS = 50
 USER_AGENT = "TripFlow/0.1 (educational project; Overpass API client)"
 _UNAVAILABLE_MESSAGE = (
@@ -110,22 +113,43 @@ class HttpOverpassClient:
                 data: object = json.loads(raw.decode("utf-8"))
             except (json.JSONDecodeError, UnicodeDecodeError):
                 continue
-            if (
-                isinstance(data, dict)
-                and not data.get("elements")
-                and "remark" in data
+            if isinstance(data, dict) and (
+                "elements" not in data
+                or (not data.get("elements") and "remark" in data)
             ):
                 continue
             return _parse_elements(data)
         raise AppError(502, "OVERPASS_UNAVAILABLE", _UNAVAILABLE_MESSAGE)
 
     @staticmethod
-    def _build_query(bbox: Bbox) -> str:
-        area = f"{bbox.min_lat},{bbox.min_lon},{bbox.max_lat},{bbox.max_lon}"
+    def _clamp_bbox(bbox: Bbox) -> Bbox:
+        """Ограничивает слишком широкую область zoom 13 вокруг центра, чтобы Overpass не падал по таймауту."""
+        lat_span = bbox.max_lat - bbox.min_lat
+        lon_span = bbox.max_lon - bbox.min_lon
+        if lat_span <= _MAX_SPAN_LAT and lon_span <= _MAX_SPAN_LON:
+            return bbox
+        center_lat = (bbox.min_lat + bbox.max_lat) / 2.0
+        center_lon = (bbox.min_lon + bbox.max_lon) / 2.0
+        half_lat = min(lat_span, _MAX_SPAN_LAT) / 2.0
+        half_lon = min(lon_span, _MAX_SPAN_LON) / 2.0
+        return Bbox(
+            min_lon=center_lon - half_lon,
+            min_lat=center_lat - half_lat,
+            max_lon=center_lon + half_lon,
+            max_lat=center_lat + half_lat,
+        )
+
+    @classmethod
+    def _build_query(cls, bbox: Bbox) -> str:
+        bounded = cls._clamp_bbox(bbox)
+        area = (
+            f"{bounded.min_lat:.6f},{bounded.min_lon:.6f},"
+            f"{bounded.max_lat:.6f},{bounded.max_lon:.6f}"
+        )
         return (
-            "[out:json][timeout:4];("
-            f'node({area})["amenity"]["name"];'
+            f"[out:json][timeout:{_OVERPASS_QUERY_TIMEOUT}];("
             f'node({area})["tourism"]["name"];'
+            f'node({area})["amenity"]["name"];'
             f");out center {MAX_RESULTS};"
         )
 

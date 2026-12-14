@@ -172,7 +172,7 @@
 
 | Проверка | Команда | Результат | Evidence |
 |---|---|---|---|
-| Все тесты | `.venv\Scripts\python.exe -m pytest -v` | **191 passed** (26.98s) | `pytest_final.txt` |
+| Все тесты | `.venv\Scripts\python.exe -m pytest -v` | **195 passed** (23.43s) | `pytest_final.txt` |
 | Типы | `.venv\Scripts\python.exe -m mypy backend db` | **Success: no issues found in 43 source files** | `mypy_final.txt` |
 | Сборка SPA | `npm --prefix frontend run build` | `tsc --noEmit` + `vite build` (built in 2.69s) | `frontend_build.txt` |
 | Запуск по README | `uvicorn backend.app.main:app --port 8011` | `/health/live`=200, `/`=200 (SPA), `/api/v1/me` без сессии=401 | `server_smoke.txt` |
@@ -252,6 +252,7 @@
 9. **Исправление позиционирования маркеров (`MapPanel.tsx`):** устранена перезапись `element.className` при выделении маркера (стиравшая служебные классы MapLibre `maplibregl-marker`), переведено на `element.classList.toggle('marker--active', ...)`; в `E2E-SCH-MAP-01` добавлена проверка сохранения `maplibregl-marker` и координат после клика.
 10. **Всплывающий выбор времени посещения (`SchedulePanel.tsx`, `styles.css`, `i18n.ts`):** ручной текстовый инпут в строке активности заменён на кнопку с всплывающим диалогом выбора часов (`00`–`23`) и минут (`00`–`55`, шаг 5 мин), кнопками «Очистить» и «Применить», закрытием по `Escape`/клику вне окна и целевыми областями `>= 44×44 px`; сценарий `E2E-SCH-MAP-01` обновлён под работу с диалогом во всех 3 браузерах.
 11. **Визуальный маршрут демонстрации (`README.md`, `lab/lab10/images/demo_*.png`) и пагинация (`TripsScreen.tsx`):** через Playwright + Chromium с живой БД сняты и аннотированы 15 скриншотов со стрелками и подписями по всем 7 шагам маршрута показа; попутно исправлена подстановка `{pages}` в счётчике пагинации (`pageOf`) на экране списка поездок.
+12. **Стабилизация Overpass POI на `zoom 13` (`overpass_client.py`, `test_overpass_bbox_clamp.py`):** ограничена область запроса вокруг центра карты (`0.04° × 0.05°`, вместо 160 км² на десктопе, где Overpass обрывался на `4 с` с `502 OVERPASS_UNAVAILABLE`), живое зеркало `maps.mail.ru` поднято на 2-е место, `TIMEOUT_SECONDS = 8.0`, добавлена проверка наличия ключа `elements`.
 
 ---
 
@@ -364,7 +365,7 @@ E2E `18 passed` (3 браузера), smoke `200`/`401` подтверждён, 
 | Шаг | Команда / действие | Результат |
 |---|---|---|
 | Сборка образа | `docker build -t vovchekkk/tripflow:lab10 .` (из корня проекта) | образ `docker.io/vovchekkk/tripflow:lab10` |
-| Публикация | `docker push vovchekkk/tripflow:lab10` | актуальный digest `sha256:25b4a63ab763bc3d2a0014befe9ed4db475f2325c021437454f0f990f4e89d43` (ранее `d310d898…`, `a563c53c…`, `1dc66458…`, `37d3d28f…`, `68b6c6e2…`, `55799b80…`, `ae95f87e…`, `4b590985…`) |
+| Публикация | `docker push vovchekkk/tripflow:lab10` | актуальный digest `sha256:9f64440e31aa045a329d7b7e97becdef4f72a2bb955ae5153bb81e9573e83086` (ранее `25b4a63a…`, `d310d898…`, `a563c53c…`, `1dc66458…`, `37d3d28f…`, `68b6c6e2…`, `55799b80…`, `ae95f87e…`, `4b590985…`) |
 | Render | New Web Service → «Deploy an existing image» → `docker.io/vovchekkk/tripflow:lab10` | сервис `https://tripflow-ikv2.onrender.com` (тариф Free) |
 | Переменные окружения | `DATABASE_URL` (Neon, `?sslmode=require`), `POI_HMAC_SECRET`, `TRUSTED_ORIGIN=https://tripflow-ikv2.onrender.com` | заданы (значения не в репозитории) |
 | Health Check Path | `/health/ready` | — |
@@ -391,7 +392,7 @@ E2E `18 passed` (3 браузера), smoke `200`/`401` подтверждён, 
   она **не является причиной дефекта** и поведение/НФТ не меняет (таймауты те же).
 * **Правка логирования в `health_ready` — оставлена** как полезная диагностика (именно она дала ответ).
 * **Регрессия после финальных правок:** полный прогон — **191 passed**, `mypy` = 0 (43 файла), E2E — **18 passed**.
-* Коммит `b5777f8` (readiness fix, digest `sha256:1dc66458…`), `404e85c`/`f0cc133` (UI валидации, digest `sha256:37d3d28f…`), `ba558f1` (Overpass `.fr`, digest `sha256:55799b80…`), `4600c3d` (маркеры и favicon, digest `sha256:a563c53c…`), `e79a747` (выбор времени, digest `sha256:d310d898…`); итоговый образ `vovchekkk/tripflow:lab10` (digest `sha256:25b4a63a…`).
+* Коммит `b5777f8` (readiness fix, digest `sha256:1dc66458…`), `404e85c`/`f0cc133` (UI валидации, digest `sha256:37d3d28f…`), `ba558f1` (Overpass `.fr`, digest `sha256:55799b80…`), `4600c3d` (маркеры и favicon, digest `sha256:a563c53c…`), `e79a747` (выбор времени, digest `sha256:d310d898…`), `d9fb61d` (пагинация и демо-маршрут, digest `sha256:25b4a63a…`); итоговый образ `vovchekkk/tripflow:lab10` (digest `sha256:9f64440e…`).
 * **Дефект интерфейса, найденный при прод-проверке, и его исправление.** Форма регистрации возвращала
   общее сообщение «Проверьте правильность заполнения полей» без указания поля. Причина — клиент не
   показывал массив `fields` из ответа `400 VALIDATION_FAILED`; при проверке пароля (требование ≥12
@@ -406,7 +407,7 @@ E2E `18 passed` (3 браузера), smoke `200`/`401` подтверждён, 
 исключений в readiness-проверке привело к неверному первому диагнозу и лишней правке; добавленное
 логирование сразу показало реальную причину.
 
-**Статус проверки (честно):** после Manual Deploy на живом `https://tripflow-ikv2.onrender.com` (версия `ba558f1`) подтверждены `/health/live = 200`, `/health/ready = 200`, `GET /pois` = 50 точек по Риму и серия `3+1` прогонов `k6` (`k6_render_runs.txt`). Итоговый образ `sha256:25b4a63a…` (оптимизация карты, фикс маркеров, favicon по Figma, всплывающий выбор времени и фикс пагинации `{pages}`) ждёт очередного Manual Deploy на Render.
+**Статус проверки (честно):** после Manual Deploy на живом `https://tripflow-ikv2.onrender.com` (версия `ba558f1`) подтверждены `/health/live = 200`, `/health/ready = 200`, `GET /pois` = 50 точек по Риму и серия `3+1` прогонов `k6` (`k6_render_runs.txt`). Итоговый образ `sha256:9f64440e…` (оптимизация карты, фикс маркеров, favicon, выбор времени, фикс пагинации `{pages}` и стабилизация `zoom 13` Overpass) ждёт очередного Manual Deploy на Render.
 
 ---
 

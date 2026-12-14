@@ -17,8 +17,8 @@
 | `backup_ci_verify.txt` | Проверка `.github/workflows/backup.yml` и `backup-check.yml` (`НФТ-29..31`, `2026-12-15`) | Суточный `cron`, 40/280 MiB, контроль `36h` (симуляция `37h -> exit 1`) |
 | `frontend_build.txt` | Сборка SPA (`npm --prefix frontend run build`, `2026-12-15`) | `tsc --noEmit && vite build`, 47 модулей, `built in 2.69s` |
 | `mypy_final.txt` | Проверка типов (`.venv\Scripts\python.exe -m mypy backend db`, `2026-12-15`) | `Success: no issues found in 43 source files` |
-| `pytest_final.txt` | Полный регресс backend (`.venv\Scripts\python.exe -m pytest -v`, `2026-12-15`) | `191 passed, 196 warnings in 26.98s` (unit + API на `tripflow_test`) |
+| `pytest_final.txt` | Полный регресс backend (`.venv\Scripts\python.exe -m pytest -v`, `2026-12-15`) | `195 passed, 196 warnings in 23.43s` (unit + API на `tripflow_test`) |
 | `server_smoke.txt` | Smoke live uvicorn (`GET /health/live`, `GET /`, `GET /api/v1/me`, `2026-12-14`) | `200 {"status":"ok"}`, `200` SPA, `401 UNAUTHORIZED` |
 | `e2e_chromium.txt` | Playwright E2E в Chromium (`npx playwright test --project=chromium`, `2026-12-15`) | `6 passed (43.6s)` (`auth`, `trips`, `collaboration`, `schedule_map` с проверкой маркеров и time-picker, `accessibility` ×2) |
 | `e2e_all.txt` | Полный Playwright E2E по HTTPS (Chromium/Firefox/WebKit, `2026-12-15`) | `18 passed (2.8m)` (6 сценариев × 3 браузера, `tripflow_e2e`) |
-| `render_deploy.txt` | История деплоя Render + Docker `vovchekkk/tripflow:lab10` + живая проверка | Живой Render проверен (`200`, 50 POI, 4x k6); финальный digest `sha256:25b4a63ab763bc3d2a0014befe9ed4db475f2325c021437454f0f990f4e89d43` |
+| `render_deploy.txt` | История деплоя Render + Docker `vovchekkk/tripflow:lab10` + живая проверка | Живой Render проверен (`200`, 50 POI, 4x k6); финальный digest `sha256:9f64440e31aa045a329d7b7e97becdef4f72a2bb955ae5153bb81e9573e83086` |
