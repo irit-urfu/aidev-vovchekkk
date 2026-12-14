@@ -138,7 +138,7 @@ docker run --rm -i -v "%CD%\tests\load:/scripts" grafana/k6 run -e BASE_URL=http
 :: резервное копирование БД с шифрованием age (Docker + pg_dump)
 powershell -File scripts\backup_db.ps1 -DatabaseUrl "postgresql://postgres@localhost:5432/tripflow"
 ```
-Ожидаемый результат: `191 passed`, `mypy` → `Success: no issues found in 43 source files`, E2E → `18 passed`. Тесты используют базу `tripflow_test` (переменная `TEST_DATABASE_URL`, по умолчанию `postgresql://postgres@localhost:5432/tripflow_test`), E2E — `tripflow_e2e` (переменная `E2E_DATABASE_URL`).
+Ожидаемый результат: `195 passed`, `mypy` → `Success: no issues found in 43 source files`, E2E → `18 passed`. Тесты используют базу `tripflow_test` (переменная `TEST_DATABASE_URL`, по умолчанию `postgresql://postgres@localhost:5432/tripflow_test`), E2E — `tripflow_e2e` (переменная `E2E_DATABASE_URL`).
 
 ## Маршрут демонстрации (одна зафиксированная версия)
 
@@ -198,7 +198,7 @@ powershell -File scripts\backup_db.ps1 -DatabaseUrl "postgresql://postgres@local
 
 ## Известные ограничения
 * **E2E/Playwright**: покрыты вход/регистрация, создание/просмотр/переименование поездки, приглашение и принятие участника, каталог мест, расписание дня, карта `Э-5` (`FitBounds`, превью маркера, оффлайн-оверлей, `502`, `409 OCC`), доступность (360 px, touch-цели ≥ 44 px, axe-core, `Escape`) — `18 passed` в Chromium/Firefox/WebKit (`GET /geo/cities` и `GET /pois` замоканы через `page.route`).
-* **Нагрузочные НФТ и бэкап** проверены учебно на локальном стенде (k6: p(95)=166 мс, 0% ошибок; `pg_dump`+`age`: sha256 совпадают). Прод-профиль Render/Neon и суточный CI-регламент GitHub Actions не воспроизводились.
+* **Нагрузка, эксплуатация и бэкапы**: живой стенд Render + Neon проверен серией 3+1 прогонов `k6` (`k6_render_runs.txt`: `0%` ошибок, `p95 <= 488 мс`, live Overpass Рим = `50` POI); 15-минутный стресс в Docker `--memory=512m`, замер карты (`49.83 FPS`), холодный рестарт и полное восстановление `age`-бэкапа (`RTO 37.63 с`) подтверждены локально (`lab/lab10/evidence/`). Суточный запуск `.github/workflows/backup.yml` по `cron` требует добавления секретов `NEON_DATABASE_URL` и `AGE_RECIPIENT` в настройках репозитория GitHub; последний образ `sha256:24d17f8a…` (с привязкой `.map-preview` к маркеру) ждёт Manual Deploy на Render.
 * **Внешние геосервисы** (Nominatim, Overpass) в тестах изолированы адаптерами; реальные сетевые вызовы выполняются только в рантайме.
 * **`frontend/dist` закоммичен** вынужденно (файл `.gitignore` защищён от правки агентом) — чтобы запуск по README работал без шага сборки. Секретов в артефактах нет.
 * Срез **`T-009`** (сквозная приёмка) переведён в статус `на проверке`; статус «готов» выставляет только автор проекта.
