@@ -110,7 +110,7 @@
 | ФТ-48 | С-4.3 | T-008 | `MapPanel.tsx` (fitBounds) | SPA, `E2E-SCH-MAP-01` | не реализовано | готово |
 | ФТ-49 | ПУ-2, product.md §4 | T-005, T-008 | `schedule` (отдельные активности), `MapPanel.tsx` | SCH-A-01, `E2E-SCH-MAP-01` | не реализовано | готово |
 
-**Итог по блокам:** **45 из 45** обязательных ФТ закрыты на уровне backend API (`195 passed` в pytest)
+**Итог по блокам:** **45 из 45** обязательных ФТ закрыты на уровне backend API (`201 passed` в pytest)
 и клиентского интерфейса SPA (`npm run build` + `18 passed` в Playwright E2E по Chromium/Firefox/WebKit —
 `auth`, `trips`, `collaboration`, `schedule_map`, `accessibility` — см. [docs/testing.md](testing.md) §13).
 Условия изоляции (моки `GET /geo/cities` и `GET /pois` в E2E, локальный стенд для k6/age) зафиксированы в §3.
@@ -148,11 +148,13 @@
 6. **ФТ-36 как сквозная интеграция POI→расписание — покрыта.** Добавлен интеграционный тест
    `tests/api/map_places/test_poi_integration.py`: `poiToken`, полученный из `GET /trips/:id/pois`,
    принимается `POST .../activities`, создаётся место `poi` и активность (замечание независимого ревью закрыто).
-7. **Негативные тесты `collaboration` частично проверяют только статус-код** (`test_create_invite_self_forbidden`,
-   `test_accept_invite_wrong_user`, `test_remove_member_self_forbidden`, `test_leave_trip_owner_forbidden`) без
-   явной проверки кода ошибки и неизменности БД; `test_create_custom_place` не перечитывает строку `places`.
-   Замечание независимого ревью принято как улучшение; тесты красного коммита не изменялись (правило
-   `AGENTS.md`), усиление отложено.
+7. **Дополнительная проверка негативных сценариев и БД в `collaboration` и `map_places`:** замечания
+   независимого ревью о том, что часть тестов красных коммитов проверяла только статус-код или не перечитывала
+   строку БД, закрыты отдельными регрессионными файлами
+   `tests/api/collaboration/test_collaboration_review_checks.py` (коды ошибок и неизменность `trip_invites` /
+   `trip_members` в БД) и `tests/api/map_places/test_map_places_review_checks.py` (перечитывание строки
+   `places` из PostgreSQL после `POST /places` и проверка `isOutsideCity` в `GET /pois`). Сами тесты
+   красных коммитов сохранены без изменений (правило `AGENTS.md`).
 
 ---
 

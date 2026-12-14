@@ -138,7 +138,7 @@ docker run --rm -i -v "%CD%\tests\load:/scripts" grafana/k6 run -e BASE_URL=http
 :: резервное копирование БД с шифрованием age (Docker + pg_dump)
 powershell -File scripts\backup_db.ps1 -DatabaseUrl "postgresql://postgres@localhost:5432/tripflow"
 ```
-Ожидаемый результат: `195 passed`, `mypy` → `Success: no issues found in 43 source files`, E2E → `18 passed`. Тесты используют базу `tripflow_test` (переменная `TEST_DATABASE_URL`, по умолчанию `postgresql://postgres@localhost:5432/tripflow_test`), E2E — `tripflow_e2e` (переменная `E2E_DATABASE_URL`).
+Ожидаемый результат: `201 passed`, `mypy` → `Success: no issues found in 43 source files`, E2E → `18 passed`. Тесты используют базу `tripflow_test` (переменная `TEST_DATABASE_URL`, по умолчанию `postgresql://postgres@localhost:5432/tripflow_test`), E2E — `tripflow_e2e` (переменная `E2E_DATABASE_URL`).
 
 ## Маршрут демонстрации (одна зафиксированная версия)
 

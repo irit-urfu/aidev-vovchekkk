@@ -1127,7 +1127,8 @@
 | `COL-A-09` | `test_leave_trip`, `test_leave_trip_owner_forbidden` |
 | `COL-A-10` | `test_expired_invite_not_listed_and_not_accepted` |
 | `COL-A-11` | `test_security_guards` |
-| `COL-A-12` | `test_create_invite_rate_limit`, `test_reinvite_after_revoke_creates_new_record`, `test_invite_login_is_case_insensitive` |
+| `COL-A-12` | `test_create_invite_rate_limit`, `test_reinvite_after_revoke_creates_new_record`, `test_invite_login_is_case_insensitive`, `test_list_incoming_invites_includes_expires_at` |
+| Доп. ревью (коды ошибок + БД) | `tests/api/collaboration/test_collaboration_review_checks.py`: `test_create_invite_self_forbidden_checks_code_and_db`, `test_accept_invite_wrong_user_checks_code_and_db`, `test_remove_member_self_forbidden_checks_code_and_db`, `test_leave_trip_owner_forbidden_checks_code_and_db` |
 
 ---
 
@@ -1186,6 +1187,7 @@
 | `MAP-A-13` | `test_editor_can_create_custom_place` |
 | `MAP-A-14` | `test_search_pois_overpass_unavailable` |
 | `MAP-A-15` | `test_security_guards` |
+| Доп. ревью (POI → расписание, БД `places`, `isOutsideCity`) | `test_poi_integration.py`; `test_map_places_review_checks.py`: `test_create_custom_place_persists_row_in_db`, `test_search_pois_computes_is_outside_city_flag` |
 
 ---
 
@@ -1196,7 +1198,7 @@
 | **T-004: Collaboration (Блок 3)** | `COL-U-01..02` (вместимость `1+M+P<=20`, FSM приглашения) | `COL-A-01..12` (приглашение, состав, входящие, accept/reject/revoke, исключение/выход, TTL, security, лимит) | `НФТ-3` (20 инвайтов/сут), `НФТ-5` (CSRF), `НФТ-10` (IDOR), `БП-3` (запрет выхода владельца) | 100% тестов `COL-*` зелёные на реальном PostgreSQL; красный коммит предшествует реализации; регресс `auth`/`trips`/`schedule` отсутствует; `mypy` код 0 |
 | **T-005: Map-places (Блок 5)** | `MAP-U-01..04` (bbox, `isOutsideCity`, лимит 300, Overpass вне tx) | `MAP-A-01..15` (прокси POI, каталог, custom-места, удаление с `PLACE_IN_USE`, лимит, деградация, security) | `НФТ-3` (2 POI-поиска/мин), `НФТ-5` (CSRF), `НФТ-10` (IDOR), `НФТ-12` (Overpass вне tx), `НФТ-25` (деградация) | 100% тестов `MAP-*` зелёные; прокси Overpass изолирован от транзакций БД; удаление используемого места блокируется; `mypy` код 0 |
 | **T-006..T-008: Frontend SPA** | — (автотесты компонентов не создавались) | Сборка SPA: `npm --prefix frontend run build` (`tsc --noEmit` + `vite build`); E2E — см. §13 | `НФТ-34`..`НФТ-39`, `ПР-UI-2` — проверены E2E (см. §13) | Сборка зелёная; все сценарии `Э-1..Э-9` проверены E2E; статус `на проверке` |
-| **T-009: E2E и финальная приёмка** | Полный регрессионный пакет backend | Полный пакет API-тестов против реального PostgreSQL (`195 passed`) | E2E Playwright (Chromium/Firefox/WebKit), аудит axe-core, нагрузка k6, учебный бэкап `age` — см. §13 | E2E `18 passed`; k6 пороги пройдены; бэкап проверен; срез `на проверке` |
+| **T-009: E2E и финальная приёмка** | Полный регрессионный пакет backend | Полный пакет API-тестов против реального PostgreSQL (`201 passed`) | E2E Playwright (Chromium/Firefox/WebKit), аудит axe-core, нагрузка k6, учебный бэкап `age` — см. §13 | E2E `18 passed`; k6 пороги пройдены; бэкап проверен; срез `на проверке` |
 
 **Сохранение результатов приёмки ДЗ 10:** красный и зелёный прогоны, а также `mypy`, сохраняются в каталоге `lab/lab10/evidence/`:
 * `pytest_red_collaboration.txt`, `pytest_green_collaboration.txt`, `mypy_green_collaboration.txt`;
