@@ -188,7 +188,7 @@ export function TripsScreen(props: {
                 {t('prevPage')}
               </Button>
               <span className="secondary" style={{ fontSize: 13 }}>
-                {t('pageOf', { page, total: totalPages })}
+                {t('pageOf', { page, pages: totalPages })}
               </span>
               <Button
                 variant="outline"
