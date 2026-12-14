@@ -1,14 +1,14 @@
-[WebServer] INFO:     Started server process [39888]
+[WebServer] INFO:     Started server process [41120]
 [WebServer] INFO:     Waiting for application startup.
 [WebServer] INFO:     Application startup complete.
 [WebServer] INFO:     Uvicorn running on https://localhost:8000 (Press CTRL+C to quit)
 
 Running 18 tests using 1 worker
 
-  ok  1 [chromium] › specs\accessibility.spec.ts:6:1 › E2E-A11Y-01: отсутствие горизонтальной прокрутки и размер touch-целей >= 44px при 360 CSS px (НФТ-35, UI-1, ПР-UI-2) (6.5s)
-  ok  2 [chromium] › specs\accessibility.spec.ts:62:1 › E2E-A11Y-02: axe-core без critical-нарушений и фокус/Escape в модальных окнах (НФТ-36) (2.2s)
-  ok  3 [chromium] › specs\auth.spec.ts:5:1 › E2E-AUTH-01: регистрация, выход и повторный вход (С-1.1, ФТ-1..ФТ-8) (755ms)
-  ok  4 [chromium] › specs\collaboration.spec.ts:5:1 › E2E-COL-01: приглашение по логину и принятие редактором (С-2/С-3, ФТ-18..ФТ-27) (2.8s)
+  ok  1 [chromium] › specs\accessibility.spec.ts:6:1 › E2E-A11Y-01: отсутствие горизонтальной прокрутки и размер touch-целей >= 44px при 360 CSS px (НФТ-35, UI-1, ПР-UI-2) (6.9s)
+  ok  2 [chromium] › specs\accessibility.spec.ts:62:1 › E2E-A11Y-02: axe-core без critical-нарушений и фокус/Escape в модальных окнах (НФТ-36) (2.8s)
+  ok  3 [chromium] › specs\auth.spec.ts:5:1 › E2E-AUTH-01: регистрация, выход и повторный вход (С-1.1, ФТ-1..ФТ-8) (880ms)
+  ok  4 [chromium] › specs\collaboration.spec.ts:5:1 › E2E-COL-01: приглашение по логину и принятие редактором (С-2/С-3, ФТ-18..ФТ-27) (3.9s)
 [WebServer] Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)
 [WebServer] handle: <Handle _ProactorBasePipeTransport._call_connection_lost(None)>
 [WebServer] Traceback (most recent call last):
@@ -17,7 +17,7 @@ Running 18 tests using 1 worker
 [WebServer]   File "C:\Users\vl_ga\AppData\Local\Programs\Python\Python312\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
 [WebServer]     self._sock.shutdown(socket.SHUT_RDWR)
 [WebServer] ConnectionResetError: [WinError 10054] Удаленный хост принудительно разорвал существующее подключение
-  ok  5 [chromium] › specs\schedule_map.spec.ts:5:1 › E2E-SCH-MAP-01: каталог мест, расписание дня и карта (Э-4..Э-6, ФТ-28..ФТ-49) (25.6s)
+  ok  5 [chromium] › specs\schedule_map.spec.ts:5:1 › E2E-SCH-MAP-01: каталог мест, расписание дня и карта (Э-4..Э-6, ФТ-28..ФТ-49) (34.0s)
 [WebServer] Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)
 [WebServer] handle: <Handle _ProactorBasePipeTransport._call_connection_lost(None)>
 [WebServer] Traceback (most recent call last):
@@ -26,18 +26,26 @@ Running 18 tests using 1 worker
 [WebServer]   File "C:\Users\vl_ga\AppData\Local\Programs\Python\Python312\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
 [WebServer]     self._sock.shutdown(socket.SHUT_RDWR)
 [WebServer] ConnectionResetError: [WinError 10054] Удаленный хост принудительно разорвал существующее подключение
-  ok  6 [chromium] › specs\trips.spec.ts:5:1 › E2E-TRIP-01: создание поездки, список и карточка (С-1.2–С-1.4, ФТ-9..ФТ-13) (2.1s)
-  ok  7 [firefox] › specs\accessibility.spec.ts:6:1 › E2E-A11Y-01: отсутствие горизонтальной прокрутки и размер touch-целей >= 44px при 360 CSS px (НФТ-35, UI-1, ПР-UI-2) (8.3s)
-  ok  8 [firefox] › specs\accessibility.spec.ts:62:1 › E2E-A11Y-02: axe-core без critical-нарушений и фокус/Escape в модальных окнах (НФТ-36) (3.9s)
-  ok  9 [firefox] › specs\auth.spec.ts:5:1 › E2E-AUTH-01: регистрация, выход и повторный вход (С-1.1, ФТ-1..ФТ-8) (1.4s)
-  ok 10 [firefox] › specs\collaboration.spec.ts:5:1 › E2E-COL-01: приглашение по логину и принятие редактором (С-2/С-3, ФТ-18..ФТ-27) (4.9s)
-  ok 11 [firefox] › specs\schedule_map.spec.ts:5:1 › E2E-SCH-MAP-01: каталог мест, расписание дня и карта (Э-4..Э-6, ФТ-28..ФТ-49) (37.7s)
-  ok 12 [firefox] › specs\trips.spec.ts:5:1 › E2E-TRIP-01: создание поездки, список и карточка (С-1.2–С-1.4, ФТ-9..ФТ-13) (2.5s)
-  ok 13 [webkit] › specs\accessibility.spec.ts:6:1 › E2E-A11Y-01: отсутствие горизонтальной прокрутки и размер touch-целей >= 44px при 360 CSS px (НФТ-35, UI-1, ПР-UI-2) (8.4s)
-  ok 14 [webkit] › specs\accessibility.spec.ts:62:1 › E2E-A11Y-02: axe-core без critical-нарушений и фокус/Escape в модальных окнах (НФТ-36) (5.4s)
-  ok 15 [webkit] › specs\auth.spec.ts:5:1 › E2E-AUTH-01: регистрация, выход и повторный вход (С-1.1, ФТ-1..ФТ-8) (2.5s)
-  ok 16 [webkit] › specs\collaboration.spec.ts:5:1 › E2E-COL-01: приглашение по логину и принятие редактором (С-2/С-3, ФТ-18..ФТ-27) (15.5s)
-  ok 17 [webkit] › specs\schedule_map.spec.ts:5:1 › E2E-SCH-MAP-01: каталог мест, расписание дня и карта (Э-4..Э-6, ФТ-28..ФТ-49) (44.8s)
+[WebServer] Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)
+[WebServer] handle: <Handle _ProactorBasePipeTransport._call_connection_lost(None)>
+[WebServer] Traceback (most recent call last):
+[WebServer]   File "C:\Users\vl_ga\AppData\Local\Programs\Python\Python312\Lib\asyncio\events.py", line 88, in _run
+[WebServer]     self._context.run(self._callback, *self._args)
+[WebServer]   File "C:\Users\vl_ga\AppData\Local\Programs\Python\Python312\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+[WebServer]     self._sock.shutdown(socket.SHUT_RDWR)
+[WebServer] ConnectionResetError: [WinError 10054] Удаленный хост принудительно разорвал существующее подключение
+  ok  6 [chromium] › specs\trips.spec.ts:5:1 › E2E-TRIP-01: создание поездки, список и карточка (С-1.2–С-1.4, ФТ-9..ФТ-13) (1.3s)
+  ok  7 [firefox] › specs\accessibility.spec.ts:6:1 › E2E-A11Y-01: отсутствие горизонтальной прокрутки и размер touch-целей >= 44px при 360 CSS px (НФТ-35, UI-1, ПР-UI-2) (8.7s)
+  ok  8 [firefox] › specs\accessibility.spec.ts:62:1 › E2E-A11Y-02: axe-core без critical-нарушений и фокус/Escape в модальных окнах (НФТ-36) (4.1s)
+  ok  9 [firefox] › specs\auth.spec.ts:5:1 › E2E-AUTH-01: регистрация, выход и повторный вход (С-1.1, ФТ-1..ФТ-8) (1.2s)
+  ok 10 [firefox] › specs\collaboration.spec.ts:5:1 › E2E-COL-01: приглашение по логину и принятие редактором (С-2/С-3, ФТ-18..ФТ-27) (4.0s)
+  ok 11 [firefox] › specs\schedule_map.spec.ts:5:1 › E2E-SCH-MAP-01: каталог мест, расписание дня и карта (Э-4..Э-6, ФТ-28..ФТ-49) (20.6s)
+  ok 12 [firefox] › specs\trips.spec.ts:5:1 › E2E-TRIP-01: создание поездки, список и карточка (С-1.2–С-1.4, ФТ-9..ФТ-13) (2.7s)
+  ok 13 [webkit] › specs\accessibility.spec.ts:6:1 › E2E-A11Y-01: отсутствие горизонтальной прокрутки и размер touch-целей >= 44px при 360 CSS px (НФТ-35, UI-1, ПР-UI-2) (7.2s)
+  ok 14 [webkit] › specs\accessibility.spec.ts:62:1 › E2E-A11Y-02: axe-core без critical-нарушений и фокус/Escape в модальных окнах (НФТ-36) (4.6s)
+  ok 15 [webkit] › specs\auth.spec.ts:5:1 › E2E-AUTH-01: регистрация, выход и повторный вход (С-1.1, ФТ-1..ФТ-8) (1.8s)
+  ok 16 [webkit] › specs\collaboration.spec.ts:5:1 › E2E-COL-01: приглашение по логину и принятие редактором (С-2/С-3, ФТ-18..ФТ-27) (13.3s)
+  ok 17 [webkit] › specs\schedule_map.spec.ts:5:1 › E2E-SCH-MAP-01: каталог мест, расписание дня и карта (Э-4..Э-6, ФТ-28..ФТ-49) (50.9s)
   ok 18 [webkit] › specs\trips.spec.ts:5:1 › E2E-TRIP-01: создание поездки, список и карточка (С-1.2–С-1.4, ФТ-9..ФТ-13) (3.0s)
 
-  18 passed (3.1m)
+  18 passed (3.0m)

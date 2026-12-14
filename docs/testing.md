@@ -1220,7 +1220,7 @@
 | `E2E-A11Y-01` | НФТ-35, UI-1, ПР-UI-2 | ширина 360 px на экранах входа, поездок и расписания; проверка `boundingBox` | `scrollWidth − clientWidth ≤ 0`; кнопки действий расписания ≥ 44×44 px |
 | `E2E-A11Y-02` | НФТ-36 | `axe-core` на экране входа, поездок и модальном диалоге + `Escape` | 0 нарушений уровня `critical`; модальное окно закрывается по `Escape` |
 
-* **Результат:** `18 passed` (6 кейсов × 3 браузера, 3.1m), evidence — `lab/lab10/evidence/e2e_chromium.txt` и `lab/lab10/evidence/e2e_all.txt`. В `headless` Chromium/WebKit векторные тайлы OpenFreeMap могут не загружаться (фон `#ede6d9`), поэтому визуальная проверка реальных тайлов выполняется вручную; `GET /pois` в E2E использует `page.route` (реальный roundtrip `poiToken` проверен `MAP-A-01`/`tests/api/map_places/test_poi_integration.py`).
+* **Результат:** `18 passed` (6 кейсов × 3 браузера, 3.0m), evidence — `lab/lab10/evidence/e2e_chromium.txt` и `lab/lab10/evidence/e2e_all.txt`. В `headless` Chromium/WebKit векторные тайлы OpenFreeMap могут не загружаться (фон `#ede6d9`), поэтому визуальная проверка реальных тайлов выполняется вручную; `GET /pois` в E2E использует `page.route` (реальный roundtrip `poiToken` проверен `MAP-A-01`/`tests/api/map_places/test_poi_integration.py`).
 
 #### 13.2. Нагрузочные испытания и эксплуатационный профиль (`НФТ-17`..`НФТ-23`)
 * **Smoke (`tests/load/k6_smoke.js`):** 10 VU, 30 с — `p(95)=165.86ms`, `0%` ошибок, `780/780` checks (`k6_smoke.txt`).

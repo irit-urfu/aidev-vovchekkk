@@ -253,7 +253,7 @@ export function MapPanel(props: {
 
   useEffect(() => {
     markersRef.current.forEach(({ id, element }) => {
-      element.className = id === selectedActivityId ? 'marker marker--active' : 'marker';
+      element.classList.toggle('marker--active', id === selectedActivityId);
     });
   }, [selectedActivityId, degraded]);
 

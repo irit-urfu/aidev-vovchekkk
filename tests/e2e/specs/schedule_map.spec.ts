@@ -5,6 +5,7 @@ import { createTrip, mockGeo, register, uniqueEmail, uniqueLogin, uniqueSuffix }
 test('E2E-SCH-MAP-01: каталог мест, расписание дня и карта (Э-4..Э-6, ФТ-28..ФТ-49)', async ({
   page,
 }) => {
+  test.slow();
   const login = uniqueLogin('planner');
   await mockGeo(page);
   await register(page, login, uniqueEmail(login));
@@ -114,6 +115,29 @@ test('E2E-SCH-MAP-01: каталог мест, расписание дня и к
   await page.getByRole('button', { name: 'Опустить' }).first().click();
   await expect(page.getByText(/План дня был изменён другим участником/)).toBeVisible();
   await page.unroute('**/api/v1/trips/*/days/*/activities/reorder');
+
+  await expect(page.locator('.marker').nth(1)).toBeVisible();
+  await page.waitForTimeout(800);
+  const markerBoxBefore = await page.locator('.marker').nth(1).boundingBox();
+  const hasMaplibreBefore = await page
+    .locator('.marker')
+    .nth(1)
+    .evaluate((el) => el.classList.contains('maplibregl-marker'));
+  await page.locator('.activity').first().click();
+  await expect(page.locator('.marker').first()).toHaveClass(/marker--active/);
+  await page.waitForTimeout(200);
+  const markerBoxAfter = await page.locator('.marker').nth(1).boundingBox();
+  const hasMaplibreAfter = await page
+    .locator('.marker')
+    .nth(1)
+    .evaluate((el) => el.classList.contains('maplibregl-marker'));
+  expect(hasMaplibreAfter).toBe(hasMaplibreBefore);
+  expect(markerBoxBefore).not.toBeNull();
+  expect(markerBoxAfter).not.toBeNull();
+  expect(Math.abs(markerBoxAfter!.x - markerBoxBefore!.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(markerBoxAfter!.y - markerBoxBefore!.y)).toBeLessThanOrEqual(2);
+  await page.locator('.activity').first().click();
+  await expect(page.locator('.marker').first()).not.toHaveClass(/marker--active/);
 
   await page.getByRole('button', { name: 'Карта' }).click();
   await expect(page.getByRole('button', { name: 'FitBounds' })).toBeVisible();
