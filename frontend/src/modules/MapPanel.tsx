@@ -3,19 +3,24 @@ import type { ReactElement } from 'react';
 import maplibregl from 'maplibre-gl';
 import { api } from '../shared/api';
 import { t } from '../shared/i18n';
-import { Button, ErrorDialog, toUiError } from '../shared/ui';
+import { Badge, Button, ErrorDialog, toUiError } from '../shared/ui';
 import type { UiError } from '../shared/ui';
+import { IconMapPin, IconSearch } from '../shared/icons';
+import { dayNumber, formatDayShort } from '../shared/format';
 import type { DayResponse, PoiItem, TripCard } from '../shared/types';
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const MIN_POI_ZOOM = 13;
+const ROUTE_COLOR = '#1f6f5c';
 
 export function MapPanel(props: {
   trip: TripCard;
   day: DayResponse;
   onChanged: () => Promise<void>;
+  embedded?: boolean;
+  onOpenSchedule?: () => void;
 }): ReactElement {
-  const { trip, day, onChanged } = props;
+  const { trip, day, onChanged, embedded = false, onOpenSchedule } = props;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
@@ -58,12 +63,15 @@ export function MapPanel(props: {
     }
     const apply = (): void => {
       markersRef.current.forEach((marker) => marker.remove());
-      markersRef.current = day.activities.map((activity) =>
-        new maplibregl.Marker()
+      markersRef.current = day.activities.map((activity, index) => {
+        const element = document.createElement('div');
+        element.className = 'marker';
+        element.textContent = String(index + 1);
+        return new maplibregl.Marker({ element })
           .setLngLat([activity.lon, activity.lat])
           .setPopup(new maplibregl.Popup().setText(activity.placeName))
-          .addTo(map),
-      );
+          .addTo(map);
+      });
       const coordinates = day.activities.map(
         (activity) => [activity.lon, activity.lat] as [number, number],
       );
@@ -81,7 +89,8 @@ export function MapPanel(props: {
           id: 'route-line',
           type: 'line',
           source: 'route',
-          paint: { 'line-color': '#2f5d50', 'line-width': 3 },
+          paint: { 'line-color': ROUTE_COLOR, 'line-width': 4, 'line-opacity': 0.9 },
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
         });
       }
       if (coordinates.length > 0) {
@@ -89,7 +98,7 @@ export function MapPanel(props: {
           (acc, point) => acc.extend(point),
           new maplibregl.LngLatBounds(coordinates[0], coordinates[0]),
         );
-        map.fitBounds(bounds, { padding: 40, maxZoom: 14 });
+        map.fitBounds(bounds, { padding: 60, maxZoom: 14 });
       } else {
         map.flyTo({ center: [trip.cityLon, trip.cityLat], zoom: MIN_POI_ZOOM });
       }
@@ -140,57 +149,121 @@ export function MapPanel(props: {
       .finally(() => setPending(false));
   };
 
-  const activityList = (
-    <div className="trip-list">
-      {day.activities.length === 0 ? (
-        <p className="muted">{t('noActivities')}</p>
-      ) : (
-        day.activities.map((activity) => (
-          <div className="row" key={activity.id} style={{ justifyContent: 'space-between' }}>
-            <span>
-              {activity.sortOrder}. {activity.placeName}
-            </span>
-            <span className="badge">{activity.visitTime ?? '—'}</span>
-          </div>
-        ))
-      )}
-    </div>
-  );
+  const fitBounds = (): void => {
+    const map = mapRef.current;
+    if (map === null) {
+      return;
+    }
+    const coordinates = day.activities.map((a) => [a.lon, a.lat] as [number, number]);
+    if (coordinates.length === 0) {
+      map.flyTo({ center: [trip.cityLon, trip.cityLat], zoom: MIN_POI_ZOOM });
+      return;
+    }
+    const bounds = coordinates.reduce(
+      (acc, point) => acc.extend(point),
+      new maplibregl.LngLatBounds(coordinates[0], coordinates[0]),
+    );
+    map.fitBounds(bounds, { padding: 60, maxZoom: 14 });
+  };
 
   if (degraded) {
     return (
-      <div className="card grid">
+      <div className="card stack" style={{ padding: 20 }}>
         <p className="muted">{t('mapUnavailable')}</p>
-        {activityList}
+        {day.activities.length === 0 ? (
+          <p className="muted">{t('noActivities')}</p>
+        ) : (
+          <div className="stack stack--sm">
+            {day.activities.map((activity) => (
+              <div className="listrow" key={activity.id}>
+                <span className="listrow__icon">{activity.sortOrder}</span>
+                <span className="listrow__name">{activity.placeName}</span>
+                <span className="mono muted">{activity.visitTime ?? '—'}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="grid">
-      <div ref={containerRef} className="map-container" />
-      <div className="row">
-        <Button disabled={pending} onClick={() => void searchPois()}>
-          {t('searchPois')}
-        </Button>
-        <span className="muted">zoom: {zoom.toFixed(1)}</span>
+    <div className="map-wrap">
+      <div ref={containerRef} className="map-canvas" />
+
+      <div className="map-controls">
+        <button type="button" className="map-ctrl" aria-label="Приблизить" onClick={() => mapRef.current?.zoomIn()}>
+          +
+        </button>
+        <button type="button" className="map-ctrl" aria-label="Отдалить" onClick={() => mapRef.current?.zoomOut()}>
+          −
+        </button>
+        <button type="button" className="map-fit" onClick={fitBounds}>
+          {t('fitBounds')}
+        </button>
       </div>
-      {zoom < MIN_POI_ZOOM ? <p className="muted">{t('zoomIn')}</p> : null}
-      {pois.length > 0 ? (
-        <div className="trip-list">
-          {pois.map((poi) => (
-            <div className="row" key={poi.osmId} style={{ justifyContent: 'space-between' }}>
-              <span>
-                {poi.name} {poi.isOutsideCity ? <span className="badge">{t('map')}</span> : null}
-              </span>
-              <Button disabled={pending} onClick={() => addPoi(poi)}>
-                {t('addActivity')}
-              </Button>
+
+      {!embedded ? (
+        <div className="map-overlay">
+          <div className="section-head">
+            <span style={{ fontSize: 16, fontWeight: 600 }}>
+              {t('day')} {dayNumber(trip.days, day.dayDate)} · {formatDayShort(day.dayDate)}
+            </span>
+            <span className="muted" style={{ fontSize: 12 }}>
+              {day.activities.length} / 100
+            </span>
+          </div>
+
+          {day.activities.length === 0 ? (
+            <p className="muted">{t('noActivities')}</p>
+          ) : (
+            <div className="stack stack--sm">
+              {day.activities.map((activity, index) => (
+                <div className="map-overlay__row" key={activity.id}>
+                  <span className="activity__num" style={{ width: 22, height: 22 }}>
+                    {index + 1}
+                  </span>
+                  <span className="listrow__name">{activity.placeName}</span>
+                  <span className="mono muted" style={{ fontSize: 12 }}>
+                    {activity.visitTime ?? '—'}
+                  </span>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
+
+          <Button variant="outline" block onClick={searchPois} disabled={pending}>
+            <IconSearch size={16} />
+            {t('searchPois')}
+          </Button>
+
+          {zoom < MIN_POI_ZOOM ? <p className="field__hint">{t('zoomIn')}</p> : null}
+
+          {pois.length > 0 ? (
+            <div className="stack stack--sm">
+              {pois.slice(0, 6).map((poi) => (
+                <div className="listrow" key={poi.osmId}>
+                  <span className="listrow__icon">
+                    <IconMapPin size={16} />
+                  </span>
+                  <span className="listrow__name">{poi.name}</span>
+                  {poi.isOutsideCity ? <Badge tone="amber">{t('outsideCity')}</Badge> : null}
+                  <Button variant="ghost" onClick={() => addPoi(poi)} disabled={pending}>
+                    {t('addToDay')}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          ) : null}
+
+          {onOpenSchedule !== undefined ? (
+            <Button variant="outline" block onClick={onOpenSchedule}>
+              {t('openSchedule')}
+            </Button>
+          ) : null}
         </div>
       ) : null}
-      {activityList}
+
       <ErrorDialog error={error} onClose={() => setError(null)} />
     </div>
   );
