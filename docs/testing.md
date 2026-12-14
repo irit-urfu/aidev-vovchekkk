@@ -1220,19 +1220,19 @@
 | `E2E-A11Y-01` | НФТ-35, UI-1, ПР-UI-2 | ширина 360 px на экранах входа, поездок и расписания; проверка `boundingBox` | `scrollWidth − clientWidth ≤ 0`; кнопки действий расписания ≥ 44×44 px |
 | `E2E-A11Y-02` | НФТ-36 | `axe-core` на экране входа, поездок и модальном диалоге + `Escape` | 0 нарушений уровня `critical`; модальное окно закрывается по `Escape` |
 
-* **Результат:** `18 passed` (6 кейсов × 3 браузера, 2.8m), evidence — `lab/lab10/evidence/e2e_chromium.txt` и `lab/lab10/evidence/e2e_all.txt`. В `headless` Chromium/WebKit векторные тайлы OpenFreeMap могут не загружаться (фон `#ede6d9`), поэтому визуальная проверка реальных тайлов выполняется вручную; `GET /pois` в E2E использует `page.route` (реальный roundtrip `poiToken` проверен `MAP-A-01`/`tests/api/map_places/test_poi_integration.py`).
+* **Результат:** `18 passed` (6 кейсов × 3 браузера, 3.1m), evidence — `lab/lab10/evidence/e2e_chromium.txt` и `lab/lab10/evidence/e2e_all.txt`. В `headless` Chromium/WebKit векторные тайлы OpenFreeMap могут не загружаться (фон `#ede6d9`), поэтому визуальная проверка реальных тайлов выполняется вручную; `GET /pois` в E2E использует `page.route` (реальный roundtrip `poiToken` проверен `MAP-A-01`/`tests/api/map_places/test_poi_integration.py`).
 
-#### 13.2. Нагрузочный тест k6 (`tests/load/k6_smoke.js`)
-* **Профиль:** 10 VU, 30 с, чтение `GET /health/live`, `GET /trips`, `GET /days/:date` после `setup` (регистрация + вход + создание поездки).
-* **Команда:** `docker run --rm -i -v "<repo>/tests/load:/scripts" grafana/k6 run -e BASE_URL=... /scripts/k6_smoke.js`.
-* **Пороги и результат:** `http_req_duration p(95)=165.86ms < 4000` ✓, `p(99)=1.24s < 8000` ✓, `http_req_failed=0.00% < 1%` ✓, checks `780/780`. Evidence — `lab/lab10/evidence/k6_smoke.txt`.
-* **Ограничение:** локальный стенд, а не прод Render/Neon; НФТ-20…НФТ-23 не воспроизводились.
+#### 13.2. Нагрузочные испытания и эксплуатационный профиль (`НФТ-17`..`НФТ-23`)
+* **Smoke (`tests/load/k6_smoke.js`):** 10 VU, 30 с — `p(95)=165.86ms`, `0%` ошибок, `780/780` checks (`k6_smoke.txt`).
+* **Живой прод Render Free + Neon (`tests/load/k6_nfr.js`, `НФТ-17`, `НФТ-18`):** 3 независимых прогона чтения (по `219` запросов, 10 VU, `0.00%` ошибок: `me p95 <= 488.24ms`, `schedule p95 <= 476.83ms`, `p99 <= 506.32ms`) + 4-й прогон с мутациями (`165` запросов, 10 VU, `0.00%` ошибок: `mutation p95 = 403.39ms`) и живой `GET /pois` по Риму (`50` POI). Evidence — `lab/lab10/evidence/k6_render_runs.txt`.
+* **15-минутный стресс и память сервера 512 MiB (`НФТ-19`, `НФТ-22`):** контейнер `vovchekkk/tripflow:lab10` с `--memory=512m` отработал `15m` (`4 420` итераций, `30 944` запросов при `34.3 rps`, `4 420 / 4 420` созданий/проверок/удалений мест без потерь, `me p95=244.66ms`, `schedule p95=285.48ms`, `mutation p95=293.68ms`, `30 943 / 30 944` OK — 1 транзиентный сбой `GET /me`), пик памяти контейнера `74.40 MiB <= 384 MiB`, `OOMKilled=false`. Evidence — `lab/lab10/evidence/k6_stress_15m.txt`, `docker_rss_512m.txt`.
+* **Производительность карты и память браузера (`tests/e2e/nfr_map_perf.mjs`, `НФТ-20`, `НФТ-21`):** на 200 POI + 100 активностях + 99 отрезках полилинии (Chromium ANGLE D3D11) за 30 с панорамирования/зума: `49.83 FPS >= 30`, `p95FrameMs = 33.4ms <= 50`, `97.62%` кадров `<= 50ms`, `maxLongTaskMs = 117ms <= 200`; за 10 мин взаимодействия `usedJSHeapSize = 56.33 MiB <= 400 MiB`. Evidence — `lab/lab10/evidence/map_perf_nfr.txt`.
+* **Холодный рестарт контейнера (`НФТ-23`):** остановка и удаление контейнера с запуском свежего на той же PostgreSQL БД подтверждают 100% сохранность сессии `__Host-tf_sid`, поездок и мест (`cold_restart_verify.txt`).
 
-#### 13.3. Резервное копирование с шифрованием `age` (`scripts/backup_db.ps1`)
-* **Процедура:** `pg_dump` → шифрование `age -r <recipient>` (age v1.4.0 в контейнере alpine) → расшифровка `age -d -i age.key` → сверка sha256.
-* **Команда:** `powershell -File scripts\backup_db.ps1 -DatabaseUrl <url>`.
-* **Результат:** `plain_bytes=37905`, `encrypted_bytes=39564`, sha256 дампа и расшифровки совпадают, `decrypt_matches_plain=True`. Ключ `age.key` генерируется вне репозитория. Evidence — `lab/lab10/evidence/backup_age.txt`.
-* **Ограничение:** учебный прогон на локальной БД; суточный CI-регламент GitHub Actions (НФТ-29…НФТ-33) не воспроизводился.
+#### 13.3. Резервное копирование и восстановление с шифрованием `age` (`НФТ-29`..`НФТ-33`)
+* **Базовый прогон шифрования (`scripts/backup_db.ps1`):** `plain_bytes=37905`, `encrypted_bytes=39564`, sha256 совпадают (`backup_age.txt`).
+* **Полное восстановление и проверка целостности (`scripts/verify_backup_restore.ps1`, `НФТ-32`, `НФТ-33`):** `pg_dump` → `age` (`164 722 Б <= 40 MiB`) → расшифровка → `psql` в чистую БД `tripflow_restore_test` → паритет всех `10` таблиц, `13` проверок `FOREIGN KEY` (`0` ошибок), старт FastAPI (`/health/live = 200`, `/health/ready = 200`), RTO `37.63 с <= 4 ч` (`restore + старт = 7.63 с`). Evidence — `lab/lab10/evidence/backup_restore_verify.txt`.
+* **CI-регламент (`НФТ-29`..`НФТ-31`):** созданы `.github/workflows/backup.yml` (ежесуточно `02:00 UTC`, ротация 7 копий, лимиты 40/280 MiB) и `.github/workflows/backup-check.yml` (ежесуточно `06:00 UTC`, контроль возраста `<= 36 ч`, симуляция `37h` → код 1). Evidence — `lab/lab10/evidence/backup_ci_verify.txt`. Облачный запуск требует добавления секретов `NEON_DATABASE_URL` и `AGE_RECIPIENT` на GitHub.
 
 #### 13.4. Дефект, найденный E2E, и его исправление
 E2E выявил блокирующий дефект основного маршрута: анонимному гостю не выдавалась cookie `tf_csrf`, поэтому первая мутация (регистрация/вход) из браузера падала с `403 CSRF_FORBIDDEN`; кроме того, `logout` удалял `tf_csrf`, ломая повторный вход. **Исправлено:** выдача `tf_csrf` в middleware при её отсутствии ([`backend/app/main.py`](../backend/app/main.py)) и выпуск свежей `tf_csrf` при выходе ([`backend/app/modules/auth/router.py`](../backend/app/modules/auth/router.py)). Регрессия закрыта тестом [`tests/api/auth/test_csrf_bootstrap.py`](../tests/api/auth/test_csrf_bootstrap.py).

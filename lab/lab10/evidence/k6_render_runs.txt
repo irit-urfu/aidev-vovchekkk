@@ -1,0 +1,375 @@
+﻿LIVE_RENDER_SMOKE login=nfr_1797277820 pois=50 sample=Giolitti
+
+=== RENDER RUN 1 ===
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/k6_nfr.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 10 max VUs, 5m30s max duration (incl. graceful stop):
+              * load: 36 iterations shared among 10 VUs (maxDuration: 5m0s, gracefulStop: 30s)
+
+
+running (0m01.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+load   [   0% ] 10 VUs  0m00.1s/5m0s  00/36 shared iters
+
+running (0m02.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+load   [   0% ] 10 VUs  0m01.1s/5m0s  00/36 shared iters
+
+running (0m03.0s), 10/10 VUs, 1 complete and 0 interrupted iterations
+load   [   3% ] 10 VUs  0m02.1s/5m0s  01/36 shared iters
+
+running (0m04.0s), 10/10 VUs, 10 complete and 0 interrupted iterations
+load   [  28% ] 10 VUs  0m03.1s/5m0s  10/36 shared iters
+
+running (0m05.0s), 10/10 VUs, 20 complete and 0 interrupted iterations
+load   [  56% ] 10 VUs  0m04.1s/5m0s  20/36 shared iters
+
+running (0m06.0s), 10/10 VUs, 21 complete and 0 interrupted iterations
+load   [  58% ] 10 VUs  0m05.1s/5m0s  21/36 shared iters
+
+running (0m07.0s), 05/10 VUs, 31 complete and 0 interrupted iterations
+load   [  86% ] 10 VUs  0m06.1s/5m0s  31/36 shared iters
+
+running (0m08.0s), 00/10 VUs, 36 complete and 0 interrupted iterations
+load ✓ [ 100% ] 10 VUs  0m06.9s/5m0s  36/36 shared iters
+
+
+  █ THRESHOLDS 
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+    me_duration
+    ✓ 'p(95)<3000' p(95)=362.88ms
+    ✓ 'p(99)<6000' p(99)=413.27ms
+
+    schedule_duration
+    ✓ 'p(95)<4000' p(95)=377.43ms
+    ✓ 'p(99)<8000' p(99)=397.36ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 216     26.578204/s
+    checks_succeeded...: 100.00% 216 out of 216
+    checks_failed......: 0.00%   0 out of 216
+
+    ✓ health/live = 200
+    ✓ health/ready = 200
+    ✓ GET / = 200
+    ✓ GET /me = 200
+    ✓ GET /trips = 200
+    ✓ GET /days/:date = 200
+
+    CUSTOM
+    me_duration....................: avg=229.6ms  min=103.67ms med=214.85ms max=435.21ms p(90)=329.78ms p(95)=362.88ms
+    schedule_duration..............: avg=233.43ms min=110.85ms med=222.16ms max=399.5ms  p(90)=351.11ms p(95)=377.43ms
+
+    HTTP
+    http_req_duration..............: avg=190.5ms  min=90.54ms  med=175.01ms max=435.21ms p(90)=301.58ms p(95)=349.32ms
+      { expected_response:true }...: avg=190.5ms  min=90.54ms  med=175.01ms max=435.21ms p(90)=301.58ms p(95)=349.32ms
+    http_req_failed................: 0.00%  0 out of 219
+    http_reqs......................: 219    26.947346/s
+
+    EXECUTION
+    iteration_duration.............: avg=1.74s    min=1.19s    med=1.72s    max=2.33s    p(90)=2.21s    p(95)=2.23s   
+    iterations.....................: 36     4.429701/s
+    vus............................: 0      min=0        max=10
+    vus_max........................: 10     min=10       max=10
+
+    NETWORK
+    data_received..................: 156 kB 19 kB/s
+    data_sent......................: 34 kB  4.2 kB/s
+
+
+
+
+running (0m08.1s), 00/10 VUs, 36 complete and 0 interrupted iterations
+load ✓ [ 100% ] 10 VUs  0m06.9s/5m0s  36/36 shared iters
+
+=== RENDER RUN 2 ===
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/k6_nfr.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 10 max VUs, 5m30s max duration (incl. graceful stop):
+              * load: 36 iterations shared among 10 VUs (maxDuration: 5m0s, gracefulStop: 30s)
+
+
+running (0m01.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+load   [   0% ] 10 VUs  0m00.4s/5m0s  00/36 shared iters
+
+running (0m02.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+load   [   0% ] 10 VUs  0m01.4s/5m0s  00/36 shared iters
+
+running (0m03.0s), 10/10 VUs, 10 complete and 0 interrupted iterations
+load   [  28% ] 10 VUs  0m02.4s/5m0s  10/36 shared iters
+
+running (0m04.0s), 10/10 VUs, 10 complete and 0 interrupted iterations
+load   [  28% ] 10 VUs  0m03.4s/5m0s  10/36 shared iters
+
+running (0m05.0s), 10/10 VUs, 20 complete and 0 interrupted iterations
+load   [  56% ] 10 VUs  0m04.4s/5m0s  20/36 shared iters
+
+running (0m06.0s), 07/10 VUs, 29 complete and 0 interrupted iterations
+load   [  81% ] 10 VUs  0m05.4s/5m0s  29/36 shared iters
+
+running (0m07.0s), 05/10 VUs, 31 complete and 0 interrupted iterations
+load   [  86% ] 10 VUs  0m06.4s/5m0s  31/36 shared iters
+
+
+  █ THRESHOLDS 
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+    me_duration
+    ✓ 'p(95)<3000' p(95)=315.6ms
+    ✓ 'p(99)<6000' p(99)=370.31ms
+
+    schedule_duration
+    ✓ 'p(95)<4000' p(95)=395.6ms
+    ✓ 'p(99)<8000' p(99)=410.96ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 216     29.659274/s
+    checks_succeeded...: 100.00% 216 out of 216
+    checks_failed......: 0.00%   0 out of 216
+
+    ✓ health/live = 200
+    ✓ health/ready = 200
+    ✓ GET / = 200
+    ✓ GET /me = 200
+    ✓ GET /trips = 200
+    ✓ GET /days/:date = 200
+
+    CUSTOM
+    me_duration....................: avg=240.37ms min=100.79ms med=286.48ms max=390.21ms p(90)=303.25ms p(95)=315.6ms 
+    schedule_duration..............: avg=262.03ms min=102.53ms med=289.12ms max=434.77ms p(90)=378.52ms p(95)=395.6ms 
+
+    HTTP
+    http_req_duration..............: avg=189.72ms min=87.65ms  med=189.35ms max=434.77ms p(90)=302.21ms p(95)=345.13ms
+      { expected_response:true }...: avg=189.72ms min=87.65ms  med=189.35ms max=434.77ms p(90)=302.21ms p(95)=345.13ms
+    http_req_failed................: 0.00%  0 out of 219
+    http_reqs......................: 219    30.071208/s
+
+    EXECUTION
+    iteration_duration.............: avg=1.67s    min=1.19s    med=1.73s    max=1.92s    p(90)=1.83s    p(95)=1.85s   
+    iterations.....................: 36     4.943212/s
+    vus............................: 5      min=5        max=10
+    vus_max........................: 10     min=10       max=10
+
+    NETWORK
+    data_received..................: 156 kB 21 kB/s
+    data_sent......................: 34 kB  4.7 kB/s
+
+
+
+
+running (0m07.3s), 00/10 VUs, 36 complete and 0 interrupted iterations
+load ✓ [ 100% ] 10 VUs  0m06.5s/5m0s  36/36 shared iters
+
+=== RENDER RUN 3 ===
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/k6_nfr.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 10 max VUs, 5m30s max duration (incl. graceful stop):
+              * load: 36 iterations shared among 10 VUs (maxDuration: 5m0s, gracefulStop: 30s)
+
+
+running (0m01.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+load   [   0% ] 10 VUs  0m00.6s/5m0s  00/36 shared iters
+
+running (0m02.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+load   [   0% ] 10 VUs  0m01.6s/5m0s  00/36 shared iters
+
+running (0m03.0s), 10/10 VUs, 10 complete and 0 interrupted iterations
+load   [  28% ] 10 VUs  0m02.6s/5m0s  10/36 shared iters
+
+running (0m04.0s), 10/10 VUs, 17 complete and 0 interrupted iterations
+load   [  47% ] 10 VUs  0m03.6s/5m0s  17/36 shared iters
+
+running (0m05.0s), 10/10 VUs, 20 complete and 0 interrupted iterations
+load   [  56% ] 10 VUs  0m04.6s/5m0s  20/36 shared iters
+
+running (0m06.0s), 06/10 VUs, 30 complete and 0 interrupted iterations
+load   [  83% ] 10 VUs  0m05.6s/5m0s  30/36 shared iters
+
+running (0m07.0s), 00/10 VUs, 36 complete and 0 interrupted iterations
+load ✓ [ 100% ] 10 VUs  0m06.4s/5m0s  36/36 shared iters
+
+
+  █ THRESHOLDS 
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+    me_duration
+    ✓ 'p(95)<3000' p(95)=318.74ms
+    ✓ 'p(99)<6000' p(99)=375.34ms
+
+    schedule_duration
+    ✓ 'p(95)<4000' p(95)=357.88ms
+    ✓ 'p(99)<8000' p(99)=391.63ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 216     30.667926/s
+    checks_succeeded...: 100.00% 216 out of 216
+    checks_failed......: 0.00%   0 out of 216
+
+    ✓ health/live = 200
+    ✓ health/ready = 200
+    ✓ GET / = 200
+    ✓ GET /me = 200
+    ✓ GET /trips = 200
+    ✓ GET /days/:date = 200
+
+    CUSTOM
+    me_duration....................: avg=230.11ms min=98.84ms  med=233.96ms max=397.95ms p(90)=306.64ms p(95)=318.74ms
+    schedule_duration..............: avg=241.1ms  min=102.64ms med=251.73ms max=399.86ms p(90)=311.36ms p(95)=357.88ms
+
+    HTTP
+    http_req_duration..............: avg=178.96ms min=90.01ms  med=139.37ms max=399.86ms p(90)=299.55ms p(95)=308.8ms 
+      { expected_response:true }...: avg=178.96ms min=90.01ms  med=139.37ms max=399.86ms p(90)=299.55ms p(95)=308.8ms 
+    http_req_failed................: 0.00%  0 out of 219
+    http_reqs......................: 219    31.093869/s
+
+    EXECUTION
+    iteration_duration.............: avg=1.62s    min=1.12s    med=1.69s    max=1.96s    p(90)=1.87s    p(95)=1.88s   
+    iterations.....................: 36     5.111321/s
+    vus............................: 0      min=0        max=10
+    vus_max........................: 10     min=10       max=10
+
+    NETWORK
+    data_received..................: 156 kB 22 kB/s
+    data_sent......................: 34 kB  4.8 kB/s
+
+
+
+
+running (0m07.0s), 00/10 VUs, 36 complete and 0 interrupted iterations
+load ✓ [ 100% ] 10 VUs  0m06.4s/5m0s  36/36 shared iters
+
+=== RENDER RUN 4 (MUTATIONS) ===
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/k6_nfr.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 10 max VUs, 5m30s max duration (incl. graceful stop):
+              * load: 18 iterations shared among 10 VUs (maxDuration: 5m0s, gracefulStop: 30s)
+
+
+running (0m01.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+load   [   0% ] 10 VUs  0m00.5s/5m0s  00/18 shared iters
+
+running (0m02.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+load   [   0% ] 10 VUs  0m01.5s/5m0s  00/18 shared iters
+
+running (0m03.0s), 10/10 VUs, 0 complete and 0 interrupted iterations
+load   [   0% ] 10 VUs  0m02.5s/5m0s  00/18 shared iters
+
+running (0m04.0s), 08/10 VUs, 10 complete and 0 interrupted iterations
+load   [  56% ] 10 VUs  0m03.5s/5m0s  10/18 shared iters
+
+running (0m05.0s), 08/10 VUs, 10 complete and 0 interrupted iterations
+load   [  56% ] 10 VUs  0m04.5s/5m0s  10/18 shared iters
+
+
+  █ THRESHOLDS 
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+    me_duration
+    ✓ 'p(95)<3000' p(95)=302.19ms
+    ✓ 'p(99)<6000' p(99)=308.99ms
+
+    mutation_duration
+    ✓ 'p(95)<6000' p(95)=403.39ms
+    ✓ 'p(99)<12000' p(99)=436.36ms
+
+    schedule_duration
+    ✓ 'p(95)<4000' p(95)=326.38ms
+    ✓ 'p(99)<8000' p(99)=374.48ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 162     27.586109/s
+    checks_succeeded...: 100.00% 162 out of 162
+    checks_failed......: 0.00%   0 out of 162
+
+    ✓ health/live = 200
+    ✓ health/ready = 200
+    ✓ GET / = 200
+    ✓ GET /me = 200
+    ✓ GET /trips = 200
+    ✓ GET /days/:date = 200
+    ✓ POST /places = 201
+    ✓ created place persisted
+    ✓ DELETE /places = 204
+
+    CUSTOM
+    me_duration....................: avg=211.64ms min=116.54ms med=208.08ms max=310.69ms p(90)=273.38ms p(95)=302.19ms
+    mutation_duration..............: avg=274.92ms min=128.66ms med=288.04ms max=450.33ms p(90)=380.57ms p(95)=403.39ms
+    schedule_duration..............: avg=266.15ms min=186.62ms med=287.11ms max=391.12ms p(90)=305.88ms p(95)=326.38ms
+
+    HTTP
+    http_req_duration..............: avg=216.88ms min=95.47ms  med=207.92ms max=500.12ms p(90)=309.67ms p(95)=365.22ms
+      { expected_response:true }...: avg=216.88ms min=95.47ms  med=207.92ms max=500.12ms p(90)=309.67ms p(95)=365.22ms
+    http_req_failed................: 0.00%  0 out of 165
+    http_reqs......................: 165    28.096963/s
+
+    EXECUTION
+    iteration_duration.............: avg=2.55s    min=2.28s    med=2.66s    max=2.84s    p(90)=2.79s    p(95)=2.84s   
+    iterations.....................: 18     3.065123/s
+    vus............................: 8      min=8        max=10
+    vus_max........................: 10     min=10       max=10
+
+    NETWORK
+    data_received..................: 139 kB 24 kB/s
+    data_sent......................: 35 kB  5.9 kB/s
+
+
+
+
+running (0m05.9s), 00/10 VUs, 18 complete and 0 interrupted iterations
+load ✓ [ 100% ] 10 VUs  0m05.2s/5m0s  18/18 shared iters
+

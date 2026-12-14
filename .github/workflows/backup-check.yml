@@ -1,0 +1,39 @@
+name: Backup Freshness Guard (36h SLA)
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      max_age_hours:
+        description: Maximum allowed backup age in hours (NFR-31 = 36)
+        required: false
+        default: '36'
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  check-backup-age:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify latest encrypted backup age <= 36h
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAX_AGE_HOURS: ${{ github.event.inputs.max_age_hours || '36' }}
+        run: |
+          API="https://api.github.com/repos/${{ github.repository }}/actions/artifacts?per_page=50"
+          LATEST=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$API" | jq -r '[.artifacts[] | select(.expired == false and (.name | startswith("tripflow-backup-")))] | sort_by(.created_at) | last | .created_at // ""')
+          if [ -z "$LATEST" ]; then
+            echo "ERROR: No active tripflow-backup-* artifact found"
+            exit 1
+          fi
+          NOW_TS=$(date -u +%s)
+          BACKUP_TS=$(date -u -d "$LATEST" +%s)
+          AGE_HOURS=$(( (NOW_TS - BACKUP_TS) / 3600 ))
+          echo "Latest backup created_at=$LATEST (age=${AGE_HOURS}h, limit=${MAX_AGE_HOURS}h)"
+          if [ "$AGE_HOURS" -gt "$MAX_AGE_HOURS" ]; then
+            echo "ERROR: Latest backup is older than ${MAX_AGE_HOURS} hours"
+            exit 1
+          fi

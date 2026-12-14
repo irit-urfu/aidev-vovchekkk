@@ -172,14 +172,16 @@
 
 | Проверка | Команда | Результат | Evidence |
 |---|---|---|---|
-| Все тесты | `.venv\Scripts\python.exe -m pytest -v` | **191 passed** (23.79s) | `pytest_final.txt` |
+| Все тесты | `.venv\Scripts\python.exe -m pytest -v` | **191 passed** (23.91s) | `pytest_final.txt` |
 | Типы | `.venv\Scripts\python.exe -m mypy backend db` | **Success: no issues found in 43 source files** | `mypy_final.txt` |
-| Сборка SPA | `npm --prefix frontend run build` | `tsc --noEmit` + `vite build` (built in 2.49s) | `frontend_build.txt` |
+| Сборка SPA | `npm --prefix frontend run build` | `tsc --noEmit` + `vite build` (built in 3.08s) | `frontend_build.txt` |
 | Запуск по README | `uvicorn backend.app.main:app --port 8011` | `/health/live`=200, `/`=200 (SPA), `/api/v1/me` без сессии=401 | `server_smoke.txt` |
-| E2E Playwright (Chromium) | `npx playwright test --project=chromium` | **6 passed** (38.9s) | `e2e_chromium.txt` |
-| E2E Playwright (все 3 движка) | `npx playwright test` (Chromium/Firefox/WebKit, HTTPS) | **18 passed** (2.3m) | `e2e_all.txt` |
-| Нагрузка k6 | `docker run ... grafana/k6 run tests/load/k6_smoke.js` | p(95)=166 мс, p(99)=1,24 с, 0% ошибок, 780/780 checks | `k6_smoke.txt` |
-| Бэкап `age` | `powershell -File scripts\backup_db.ps1` | sha256 дампа и расшифровки совпадают | `backup_age.txt` |
+| E2E Playwright (Chromium) | `npx playwright test --project=chromium` | **6 passed** (46.4s) | `e2e_chromium.txt` |
+| E2E Playwright (все 3 движка) | `npx playwright test` (Chromium/Firefox/WebKit, HTTPS) | **18 passed** (3.1m) | `e2e_all.txt` |
+| Нагрузка k6 (Render + 15m 512MiB) | `k6_nfr.js` (живой Render 3+1 + Docker 15m) | Render `0.00%`, `p95 <= 488 мс`; 15m Docker: `30 943/30 944`, RSS `74.4 MiB` | `k6_render_runs.txt`, `k6_stress_15m.txt`, `docker_rss_512m.txt` |
+| Карта НФТ-20/21 | `node tests/e2e/nfr_map_perf.mjs` | `49.83 FPS >= 30`, `p95=33.4 мс`, `maxLongTask=117 мс`; 10 мин Heap `56.33 MiB` | `map_perf_nfr.txt` |
+| Холодный рестарт НФТ-23 | `docker stop/rm` → новый контейнер на той же БД | Сессия и данные сохранены на 100% | `cold_restart_verify.txt` |
+| Бэкап и восстановление НФТ-29..33 | `scripts/verify_backup_restore.ps1` + workflows | 10 таблиц, 13 FK (`0` ошибок), `/health/ready=200`, RTO `37.63 с` | `backup_restore_verify.txt`, `backup_ci_verify.txt` |
 
 **Регрессия отсутствует:** модули `auth`, `trips`, `schedule`, `collaboration`, `map_places` проходят в
 едином прогоне (`191 passed` включает тесты ФТ-36 `test_poi_integration.py`, CSRF-bootstrap, `MAP-U-05`,
@@ -242,6 +244,11 @@
    и Docker-образ `vovchekkk/tripflow:lab10` пересняты на актуальном коде.
 7. **Прод-фикс Overpass и полосы дней:** по скриншоту живого стенда добавлено зеркало `overpass.openstreetmap.fr`,
    фильтр `["name"]`, проверка `remark`, `TIMEOUT_SECONDS = 4.0`, кнопка повтора поиска после 502 и однострочная прокрутка `.daystrip`.
+8. **Выполнение НФТ-17..23 и НФТ-29..33 (15.12):** проведены 3+1 прогона `k6` по живому Render + Neon (и подтверждён `GET /pois -> 50` по Риму),
+   15-минутный стресс-тест в Docker `--memory=512m` с замером RSS (`<= 74.40 MiB`), замер карты Chromium (`49.83 FPS`, 10 мин Heap `56.33 MiB`)
+   и оптимизация `TripDetail`/`PlacesPanel` (перенос `mapView` в ref без лишних ререндеров при панорамировании),
+   проверка холодного рестарта контейнера, полное восстановление `age`-бэкапа в чистую БД `tripflow_restore_test` (10 таблиц, 13 FK, RTO `37.63 с`)
+   и созданы `.github/workflows/backup.yml` / `backup-check.yml`.
 
 ---
 
@@ -255,26 +262,16 @@
    headless-среде не грузятся (видна подложка `#ede6d9` с маркерами и оверлеями); визуальная проверка живых тайлов
    оставлена на ручной прогон. Редкие граничные UI-состояния (таймер 15 мин `1д`, 20 участников, 300 мест)
    проверены на уровне TypeScript-сборки и API-тестов, без отдельных E2E-скриптов.
-2. **Нагрузочные НФТ и бэкап** проверены учебно на локальном стенде: k6 (10 VU, 30 с) — p(95)=166 мс,
-   p(99)=1,24 с, 0% ошибок; `pg_dump`+`age` — sha256 совпадают. Прод-профиль развёрнут (Render + Neon,
-   см. §15), однако промышленные метрики НФТ-20..23 под реальной нагрузкой, суточный CI-регламент
-   GitHub Actions (НФТ-29..33) и проверка `/health/ready` на живом Render после финального обновления образа
-   **не воспроизводились**.
+2. **Нагрузочные НФТ, эксплуатационный профиль и бэкапы (`НФТ-17`..`НФТ-23`, `НФТ-29`..`НФТ-33`):**
+   * Живой Render + Neon протестирован серией 3+1 прогонов `k6` (`k6_render_runs.txt`), `0.00%` ошибок; `НФТ-19`/`НФТ-22` (15 мин непрерывного стресса, `--memory=512m`) прогнаны на локальном Docker-контейнере (`30 943 / 30 944` OK — 1 транзиентный сбой `GET /me`, 0 OOM, пик `74.40 MiB`), т.к. продовый single-IP rate limit `global_ip` на Render ограничен `120 req/мин`.
+   * Реальное восстановление `age`-дампа в чистую БД PostgreSQL и холодный рестарт контейнера подтверждены локально (`backup_restore_verify.txt`, `cold_restart_verify.txt`).
+   * Регламентные `.github/workflows/backup.yml` и `backup-check.yml` созданы и проверены симуляцией (`backup_ci_verify.txt`); их облачный запуск по `cron` требует добавления секретов `NEON_DATABASE_URL` и `AGE_RECIPIENT` в GitHub Settings репозитория владельцем, а живая перепроверка на Render после клиентской ref-оптимизации (`sha256:ae95f87e…`) ждёт Manual Deploy.
 3. **Сквозная интеграция ФТ-36** — покрыта тестом `tests/api/map_places/test_poi_integration.py`.
 4. **Негативные тесты красных коммитов `collaboration` / `map_places`** (п. 9.9–9.11): ряд тестов проверяет
    только HTTP-статус или не перечитывает строку БД; замечания зафиксированы в [docs/mvp-completeness.md](../../docs/mvp-completeness.md) §3.7 без правки защищённых тестов.
 5. **Внешние геосервисы** (Nominatim, Overpass) в тестах изолированы адаптерами — реальные сетевые
    вызовы выполняются только в рантайме (это требование [docs/testing.md](../../docs/testing.md) §0.3, не пробел).
-6. **Каталог POI (ФТ-35) в проде не подтверждён из-за внешней аварии.** При прод-проверке (13.12)
-   публичные зеркала Overpass отдавали серверные ошибки (`502`, `runtime error: ... osm3s_osm_base`),
-   поэтому реальный поиск POI по Риму данных не вернул. Корректность самого запроса подтверждена на
-   доступном зеркале `overpass.osm.ch` (тот же запрос по Цюриху — `50` элементов). При отказе Overpass
-   приложение штатно деградирует: `502 OVERPASS_UNAVAILABLE`, карта и расписание продолжают работать
-   (`ФТ-47`, `ФТ-48`, `НФТ-25`).
-   **Доработка по итогам аварии:** клиент перебирает список зеркал Overpass с фолбэком и отправляет
-   `User-Agent` ([`backend/app/modules/map_places/overpass_client.py`](../../backend/app/modules/map_places/overpass_client.py));
-   покрытие — `MAP-U-05` ([`tests/unit/map_places/test_overpass_client.py`](../../tests/unit/map_places/test_overpass_client.py),
-   красный коммит `00d705b` → зелёный `9590297`). Полный прогон после доработки — `190 passed`, `mypy` = 0.
+6. **Каталог POI (ФТ-35) — внешняя нестабильность Overpass и её решение.** При первичной прод-проверке (13.12) и повторной проверке 14.12 часть публичных зеркал (`overpass-api.de`, `z.`, `lz4.`, `kumi.systems`, `private.coffee`) возвращали `502`, таймауты или XML-ошибки `OSM3S`. Добавлено быстрое зеркало `overpass.openstreetmap.fr` первым в списке, фильтр `["name"]`, проверка `remark` и таймаут 4 с ([`backend/app/modules/map_places/overpass_client.py`](../../backend/app/modules/map_places/overpass_client.py)); после Manual Deploy на живом `tripflow-ikv2.onrender.com` `GET /api/v1/trips/:id/pois` по Риму вернул **50 реальных POI**. При полном отказе всех зеркал остаётся деградация `502 OVERPASS_UNAVAILABLE` и ручное создание мест + кнопка повтора поиска (`НФТ-25`).
 7. **Срез `T-009`** переведён в `на проверке`; статус `готов` выставляет только автор проекта.
 
 ---
@@ -338,8 +335,8 @@
 |---|---|---|---|
 | Интеграция ФТ-36 | `.venv\Scripts\python.exe -m pytest tests/api/map_places/test_poi_integration.py` | `1 passed` | `pytest_final.txt` |
 | E2E Playwright | `cd tests\e2e && npx playwright test` | **18 passed** (Chromium/Firefox/WebKit, HTTPS) | `e2e_all.txt` |
-| Нагрузка k6 | `docker run ... grafana/k6 run tests/load/k6_smoke.js` | p(95)=166 мс, 0% ошибок | `k6_smoke.txt` |
-| Бэкап `age` | `powershell -File scripts\backup_db.ps1` | sha256 совпадают | `backup_age.txt` |
+| Нагрузка и эксплуатация | `k6_nfr.js`, `nfr_map_perf.mjs`, cold restart | Render `3+1` OK (`0%` err); Docker 15m `30 943/30 944`, RSS `74.4 MiB`; `49.83 FPS` | `k6_render_runs.txt`, `k6_stress_15m.txt`, `map_perf_nfr.txt`, `cold_restart_verify.txt` |
+| Бэкап и восстановление | `verify_backup_restore.ps1` + workflows | 10 таблиц, 13 FK (`0` err), RTO `37.63 с`, CI workflows | `backup_restore_verify.txt`, `backup_ci_verify.txt` |
 
 **Новый дефект, найденный E2E, и исправление (TDD-совместимо).** E2E выявил блокирующий дефект основного
 маршрута: анонимному гостю не выдавалась cookie `tf_csrf`, поэтому первая мутация (регистрация/вход) из
@@ -364,7 +361,7 @@ E2E `18 passed` (3 браузера), smoke `200`/`401` подтверждён, 
 | Шаг | Команда / действие | Результат |
 |---|---|---|
 | Сборка образа | `docker build -t vovchekkk/tripflow:lab10 .` (из корня проекта) | образ `docker.io/vovchekkk/tripflow:lab10` |
-| Публикация | `docker push vovchekkk/tripflow:lab10` | актуальный digest `sha256:55799b80e9117192bbdb50770df220c5dd09e1d44dec63057cc54e1f8c9d3af5` (ранее `1dc66458…`, `37d3d28f…`, `68b6c6e2…`) |
+| Публикация | `docker push vovchekkk/tripflow:lab10` | актуальный digest `sha256:ae95f87e35ea5b57af3efa8db044034d0e7c7bd1d6eb75c3744e8ae7d55c2ff4` (ранее `1dc66458…`, `37d3d28f…`, `68b6c6e2…`, `55799b80…`) |
 | Render | New Web Service → «Deploy an existing image» → `docker.io/vovchekkk/tripflow:lab10` | сервис `https://tripflow-ikv2.onrender.com` (тариф Free) |
 | Переменные окружения | `DATABASE_URL` (Neon, `?sslmode=require`), `POI_HMAC_SECRET`, `TRUSTED_ORIGIN=https://tripflow-ikv2.onrender.com` | заданы (значения не в репозитории) |
 | Health Check Path | `/health/ready` | — |
@@ -391,7 +388,7 @@ E2E `18 passed` (3 браузера), smoke `200`/`401` подтверждён, 
   она **не является причиной дефекта** и поведение/НФТ не меняет (таймауты те же).
 * **Правка логирования в `health_ready` — оставлена** как полезная диагностика (именно она дала ответ).
 * **Регрессия после финальных правок:** полный прогон — **191 passed**, `mypy` = 0 (43 файла), E2E — **18 passed**.
-* Коммит `b5777f8` (readiness fix, digest `sha256:1dc66458…`), `404e85c`/`f0cc133` (UI валидации, digest `sha256:37d3d28f…`); после финализации пересобран и опубликован итоговый образ `vovchekkk/tripflow:lab10` (digest `sha256:55799b80…`).
+* Коммит `b5777f8` (readiness fix, digest `sha256:1dc66458…`), `404e85c`/`f0cc133` (UI валидации, digest `sha256:37d3d28f…`), `ba558f1` (Overpass `.fr`, digest `sha256:55799b80…`); итоговый образ `vovchekkk/tripflow:lab10` (digest `sha256:ae95f87e…`).
 * **Дефект интерфейса, найденный при прод-проверке, и его исправление.** Форма регистрации возвращала
   общее сообщение «Проверьте правильность заполнения полей» без указания поля. Причина — клиент не
   показывал массив `fields` из ответа `400 VALIDATION_FAILED`; при проверке пароля (требование ≥12
@@ -406,8 +403,7 @@ E2E `18 passed` (3 браузера), smoke `200`/`401` подтверждён, 
 исключений в readiness-проверке привело к неверному первому диагнозу и лишней правке; добавленное
 логирование сразу показало реальную причину.
 
-**Статус проверки (честно):** финальный ответ `200` на `/health/ready` в среде Render подтверждается после
-корректировки настроек сервиса и редеплоя автором проекта. До подтверждения статус этого пункта — `не проверено`.
+**Статус проверки (честно):** после Manual Deploy на живом `https://tripflow-ikv2.onrender.com` (версия `ba558f1`) подтверждены `/health/live = 200`, `/health/ready = 200`, `GET /pois` = 50 точек по Риму и серия `3+1` прогонов `k6` (`k6_render_runs.txt`). Итоговый образ `sha256:ae95f87e…` с оптимизацией рендеринга карты ждёт очередного Manual Deploy на Render.
 
 ---
 

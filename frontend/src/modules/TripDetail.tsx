@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactElement } from 'react';
 import { ApiError, api } from '../shared/api';
 import { t } from '../shared/i18n';
@@ -64,7 +64,16 @@ export function TripDetail(props: { tripId: string; currentUserLogin: string; on
 
   const [members, setMembers] = useState<MemberItem[]>([]);
   const [membersOpen, setMembersOpen] = useState(false);
-  const [mapView, setMapView] = useState<MapViewport | null>(null);
+  const mapViewRef = useRef<MapViewport | null>(null);
+  const [poiZoomOk, setPoiZoomOk] = useState(true);
+
+  const handleViewportChange = useCallback((viewport: MapViewport): void => {
+    mapViewRef.current = viewport;
+    const ok = viewport.zoom >= 13;
+    setPoiZoomOk((prev) => (prev === ok ? prev : ok));
+  }, []);
+
+  const getMapBbox = useCallback((): string | null => mapViewRef.current?.bbox ?? null, []);
 
   const [renaming, setRenaming] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
@@ -306,7 +315,7 @@ export function TripDetail(props: { tripId: string; currentUserLogin: string; on
             onChanged={loadDay}
             embedded={false}
             onOpenSchedule={() => setMobileTab('schedule')}
-            onViewportChange={setMapView}
+            onViewportChange={handleViewportChange}
           />
         ) : null}
 
@@ -316,7 +325,8 @@ export function TripDetail(props: { tripId: string; currentUserLogin: string; on
               tripId={trip.id}
               trip={trip}
               day={day}
-              mapView={mapView}
+              poiZoomOk={poiZoomOk}
+              getMapBbox={getMapBbox}
               asDrawer={false}
               onClose={() => setMobileTab('schedule')}
               onChanged={async () => {
@@ -534,7 +544,7 @@ export function TripDetail(props: { tripId: string; currentUserLogin: string; on
             onChanged={loadDay}
             embedded
             onOpenSchedule={() => setDesktopTab('schedule')}
-            onViewportChange={setMapView}
+            onViewportChange={handleViewportChange}
           />
         </div>
       ) : (
@@ -546,7 +556,7 @@ export function TripDetail(props: { tripId: string; currentUserLogin: string; on
           onChanged={loadDay}
           embedded={false}
           onOpenSchedule={() => setDesktopTab('schedule')}
-          onViewportChange={setMapView}
+          onViewportChange={handleViewportChange}
         />
       )}
 
@@ -555,7 +565,8 @@ export function TripDetail(props: { tripId: string; currentUserLogin: string; on
           tripId={trip.id}
           trip={trip}
           day={day}
-          mapView={mapView}
+          poiZoomOk={poiZoomOk}
+          getMapBbox={getMapBbox}
           asDrawer
           onClose={() => setCatalogOpen(false)}
           onChanged={async () => {

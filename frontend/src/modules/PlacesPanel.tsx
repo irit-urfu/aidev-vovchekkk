@@ -24,7 +24,6 @@ import {
   IconX,
 } from '../shared/icons';
 import type { DayResponse, PlaceItem, PoiItem, TripCard } from '../shared/types';
-import type { MapViewport } from './MapPanel';
 
 type Tab = 'saved' | 'search';
 
@@ -38,12 +37,22 @@ export function PlacesPanel(props: {
   tripId: string;
   trip: TripCard;
   day: DayResponse | null;
-  mapView?: MapViewport | null;
+  poiZoomOk?: boolean;
+  getMapBbox?: () => string | null;
   onChanged: () => Promise<void>;
   onClose?: () => void;
   asDrawer?: boolean;
 }): ReactElement {
-  const { tripId, trip, day, mapView, onChanged, onClose, asDrawer = true } = props;
+  const {
+    tripId,
+    trip,
+    day,
+    poiZoomOk = true,
+    getMapBbox,
+    onChanged,
+    onClose,
+    asDrawer = true,
+  } = props;
   const [tab, setTab] = useState<Tab>('saved');
   const [places, setPlaces] = useState<PlaceItem[]>([]);
   const [pois, setPois] = useState<PoiItem[]>([]);
@@ -130,8 +139,6 @@ export function PlacesPanel(props: {
     );
   };
 
-  const poiZoomOk = mapView === undefined || mapView === null || mapView.zoom >= 13;
-
   const searchPois = async (): Promise<void> => {
     if (poiRateSeconds > 0 || pending || !poiZoomOk) {
       return;
@@ -142,7 +149,7 @@ export function PlacesPanel(props: {
     setOccWarning(false);
     const delta = 0.06;
     const bbox =
-      mapView?.bbox ??
+      getMapBbox?.() ??
       `${trip.cityLon - delta},${trip.cityLat - delta},${trip.cityLon + delta},${trip.cityLat + delta}`;
     try {
       const result = await api.pois(tripId, bbox);

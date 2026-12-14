@@ -1,0 +1,74 @@
+name: Daily Encrypted Database Backup
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate backup secrets
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+        run: |
+          if [ -z "$NEON_DATABASE_URL" ] || [ -z "$AGE_RECIPIENT" ]; then
+            echo "NEON_DATABASE_URL and AGE_RECIPIENT secrets must be configured"
+            exit 1
+          fi
+
+      - name: Install PostgreSQL 18 client and age
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y age postgresql-client curl jq
+
+      - name: Dump and encrypt database
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+        run: |
+          STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+          FILE="tripflow-backup-${STAMP}.sql.age"
+          pg_dump "$NEON_DATABASE_URL" --no-owner --no-privileges -f dump.sql
+          age -r "$AGE_RECIPIENT" -o "$FILE" dump.sql
+          shred -u dump.sql || rm -f dump.sql
+          SIZE=$(stat -c%s "$FILE")
+          echo "BACKUP_FILE=$FILE" >> "$GITHUB_ENV"
+          echo "BACKUP_BYTES=$SIZE" >> "$GITHUB_ENV"
+          if [ "$SIZE" -gt 41943040 ]; then
+            echo "Single encrypted backup exceeds 40 MiB limit: $SIZE bytes"
+            exit 1
+          fi
+
+      - name: Upload encrypted artifact (retention 8 days)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_FILE }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 8
+
+      - name: Enforce 7-copy rotation and 280 MiB total cap
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_BYTES: ${{ env.BACKUP_BYTES }}
+        run: |
+          API="https://api.github.com/repos/${{ github.repository }}/actions/artifacts?per_page=100"
+          ALL=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$API" | jq -c '[.artifacts[] | select(.expired == false and (.name | startswith("tripflow-backup-")))] | sort_by(.created_at) | reverse')
+          COUNT=$(echo "$ALL" | jq 'length')
+          if [ "$COUNT" -gt 7 ]; then
+            echo "$ALL" | jq -r '.[7:][].id' | while read -r ID; do
+              curl -fsSL -X DELETE -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/${ID}"
+            done
+          fi
+          TOTAL=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$API" | jq '[.artifacts[] | select(.expired == false and (.name | startswith("tripflow-backup-")))] | .[0:7] | map(.size_in_bytes) | add // 0')
+          echo "Retained backup size (bytes): $TOTAL"
+          if [ "$TOTAL" -gt 293601280 ]; then
+            echo "7-day backup sum exceeds 280 MiB limit: $TOTAL bytes"
+            exit 1
+          fi
