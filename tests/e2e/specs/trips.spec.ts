@@ -23,3 +23,79 @@ test('E2E-TRIP-01: создание поездки, список и карточ
   await expect(page.getByText('Rome, Italy')).toBeVisible();
   await expect(page.getByText(/15–18 мая 2026 · 4 дня/)).toBeVisible();
 });
+
+test('E2E-TRIP-02: поиск по названию, пустой результат, очистка и открытие поездки', async ({
+  page,
+}) => {
+  const login = uniqueLogin('search');
+  await mockGeo(page);
+  await register(page, login, uniqueEmail(login));
+
+  const romeTitle = `Римские каникулы ${uniqueSuffix()}`;
+  const mountainsTitle = `Отпуск в горах ${uniqueSuffix()}`;
+  await createTrip(page, romeTitle);
+  await page.getByRole('button', { name: 'К поездкам' }).click();
+  await createTrip(page, mountainsTitle);
+  await page.getByRole('button', { name: 'К поездкам' }).click();
+
+  const search = page.getByLabel('Поиск по названию');
+  await search.fill('рим');
+  await expect(page.getByRole('heading', { name: romeTitle })).toBeVisible();
+  await expect(page.getByRole('heading', { name: mountainsTitle })).toHaveCount(0);
+
+  await search.fill('Нет такой поездки');
+  await expect(page.getByText('По запросу ничего не найдено')).toBeVisible();
+  await expect(page.getByText('У вас пока нет поездок')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Создать поездку', exact: true })).toHaveCount(0);
+
+  await search.fill('');
+  await expect(page.getByRole('heading', { name: romeTitle })).toBeVisible();
+  await expect(page.getByRole('heading', { name: mountainsTitle })).toBeVisible();
+
+  await search.fill('рим');
+  const resultCard = page.locator('article').filter({ hasText: romeTitle });
+  await resultCard.getByRole('button', { name: 'Открыть поездку' }).click();
+  await expect(page.getByRole('heading', { name: romeTitle })).toBeVisible();
+});
+
+test('E2E-TRIP-03: ошибка поиска, повтор и игнорирование устаревшего ответа', async ({
+  page,
+}) => {
+  const login = uniqueLogin('race');
+  await mockGeo(page);
+  await register(page, login, uniqueEmail(login));
+
+  const romeTitle = `Римские каникулы ${uniqueSuffix()}`;
+  const vacationTitle = `Отпуск в горах ${uniqueSuffix()}`;
+  await createTrip(page, romeTitle);
+  await page.getByRole('button', { name: 'К поездкам' }).click();
+  await createTrip(page, vacationTitle);
+  await page.getByRole('button', { name: 'К поездкам' }).click();
+
+  await page.route('**/api/v1/trips?*q=*', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get('q') === 'Рим') {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    }
+    await route.continue();
+  });
+
+  const search = page.getByLabel('Поиск по названию');
+  await search.fill('Рим');
+  await page.waitForTimeout(350);
+  await search.fill('Отпуск');
+  await expect(page.getByRole('heading', { name: vacationTitle })).toBeVisible();
+  await expect(page.getByRole('heading', { name: romeTitle })).toHaveCount(0);
+  await page.waitForTimeout(800);
+  await expect(page.getByRole('heading', { name: vacationTitle })).toBeVisible();
+  await expect(page.getByRole('heading', { name: romeTitle })).toHaveCount(0);
+  await page.unroute('**/api/v1/trips?*q=*');
+
+  await page.route('**/api/v1/trips?*q=Ошибка*', (route) => route.abort('failed'));
+  await search.fill('Ошибка');
+  await expect(page.getByText('Не удалось загрузить список поездок')).toBeVisible();
+  await expect(page.getByText('По запросу ничего не найдено')).toHaveCount(0);
+  await page.unroute('**/api/v1/trips?*q=Ошибка*');
+  await page.getByRole('button', { name: 'Повторить попытку' }).click();
+  await expect(page.getByText('По запросу ничего не найдено')).toBeVisible();
+});
