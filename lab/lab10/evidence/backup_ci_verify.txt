@@ -1,0 +1,4 @@
+backup.yml present=True cron=0_2_*_*_* single_limit=40MiB seven_day_limit=280MiB retention=8d
+backup-check.yml present=True cron=0_6_*_*_* max_age_hours=36
+sim_fresh_2h age_h=2 exit_code=0
+sim_stale_37h age_h=37 exit_code=1 (fails as required by NFR-31)

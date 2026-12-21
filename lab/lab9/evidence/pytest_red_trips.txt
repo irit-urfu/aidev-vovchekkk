@@ -1,0 +1,521 @@
+FFFFFFFFFFFFFFFFFFFFFFFF                                                 [100%]
+================================== FAILURES ===================================
+__________________ test_trip_u_04_parses_nominatim_response ___________________
+
+    def test_trip_u_04_parses_nominatim_response() -> None:
+>       client = NominatimGeoClient(
+            transport=_json_transport(
+                [
+                    {"display_name": "Rome, Italy", "lat": "41.8902", "lon": "12.4922"},
+                    {"display_name": "Rome, NY, USA", "lat": "43.2128", "lon": "-75.4557"},
+                ]
+            )
+        )
+
+tests\unit\trips\test_geo_client.py:23: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <backend.app.modules.trips.geo_client.NominatimGeoClient object at 0x000001B5DDF30FE0>
+transport = <function _json_transport.<locals>._call at 0x000001B5DDF17560>
+timeout = 2.0
+
+    def __init__(
+        self,
+        transport: Callable[[str], str] | None = None,
+        timeout: float = 2.0,
+    ) -> None:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Клиент геопоиска модуля trips ещё не реализован
+
+backend\app\modules\trips\geo_client.py:29: NotImplementedError
+________________________ test_trip_u_04_empty_response ________________________
+
+    def test_trip_u_04_empty_response() -> None:
+>       client = NominatimGeoClient(transport=_json_transport([]))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\trips\test_geo_client.py:38: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <backend.app.modules.trips.geo_client.NominatimGeoClient object at 0x000001B5DDF32BA0>
+transport = <function _json_transport.<locals>._call at 0x000001B5DDF17920>
+timeout = 2.0
+
+    def __init__(
+        self,
+        transport: Callable[[str], str] | None = None,
+        timeout: float = 2.0,
+    ) -> None:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Клиент геопоиска модуля trips ещё не реализован
+
+backend\app\modules\trips\geo_client.py:29: NotImplementedError
+________________ test_trip_u_04_timeout_raises_geo_unavailable ________________
+
+    def test_trip_u_04_timeout_raises_geo_unavailable() -> None:
+        def _boom(url: str) -> str:
+            del url
+            raise TimeoutError("timeout")
+    
+>       client = NominatimGeoClient(transport=_boom)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\trips\test_geo_client.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <backend.app.modules.trips.geo_client.NominatimGeoClient object at 0x000001B5DDF33D10>
+transport = <function test_trip_u_04_timeout_raises_geo_unavailable.<locals>._boom at 0x000001B5DDF17CE0>
+timeout = 2.0
+
+    def __init__(
+        self,
+        transport: Callable[[str], str] | None = None,
+        timeout: float = 2.0,
+    ) -> None:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Клиент геопоиска модуля trips ещё не реализован
+
+backend\app\modules\trips\geo_client.py:29: NotImplementedError
+_____________ test_trip_u_04_network_error_raises_geo_unavailable _____________
+
+    def test_trip_u_04_network_error_raises_geo_unavailable() -> None:
+        def _boom(url: str) -> str:
+            del url
+            raise OSError("network down")
+    
+>       client = NominatimGeoClient(transport=_boom)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\trips\test_geo_client.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <backend.app.modules.trips.geo_client.NominatimGeoClient object at 0x000001B5DDF4F5F0>
+transport = <function test_trip_u_04_network_error_raises_geo_unavailable.<locals>._boom at 0x000001B5DDF17A60>
+timeout = 2.0
+
+    def __init__(
+        self,
+        transport: Callable[[str], str] | None = None,
+        timeout: float = 2.0,
+    ) -> None:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Клиент геопоиска модуля trips ещё не реализован
+
+backend\app\modules\trips\geo_client.py:29: NotImplementedError
+_____________ test_trip_u_04_invalid_json_raises_geo_unavailable ______________
+
+    def test_trip_u_04_invalid_json_raises_geo_unavailable() -> None:
+        def _broken(url: str) -> str:
+            del url
+            return "<html>not json</html>"
+    
+>       client = NominatimGeoClient(transport=_broken)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\trips\test_geo_client.py:70: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <backend.app.modules.trips.geo_client.NominatimGeoClient object at 0x000001B5DDF4CFB0>
+transport = <function test_trip_u_04_invalid_json_raises_geo_unavailable.<locals>._broken at 0x000001B5DDF485E0>
+timeout = 2.0
+
+    def __init__(
+        self,
+        transport: Callable[[str], str] | None = None,
+        timeout: float = 2.0,
+    ) -> None:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Клиент геопоиска модуля trips ещё не реализован
+
+backend\app\modules\trips\geo_client.py:29: NotImplementedError
+____________________ test_trip_u_01_valid_range_four_days _____________________
+
+    def test_trip_u_01_valid_range_four_days() -> None:
+>       start = parse_trip_date("2026-05-15")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\trips\test_trip_validators.py:18: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+value = '2026-05-15'
+
+    def parse_trip_date(value: str) -> date:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Валидация модуля trips ещё не реализована
+
+backend\app\modules\trips\schemas.py:23: NotImplementedError
+___________________ test_trip_u_01_exactly_sixty_days_valid ___________________
+
+    def test_trip_u_01_exactly_sixty_days_valid() -> None:
+>       start = parse_trip_date("2026-06-01")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\trips\test_trip_validators.py:25: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+value = '2026-06-01'
+
+    def parse_trip_date(value: str) -> date:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Валидация модуля trips ещё не реализована
+
+backend\app\modules\trips\schemas.py:23: NotImplementedError
+_______________________ test_trip_u_01_single_day_valid _______________________
+
+    def test_trip_u_01_single_day_valid() -> None:
+>       start = parse_trip_date("2026-05-10")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\trips\test_trip_validators.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+value = '2026-05-10'
+
+    def parse_trip_date(value: str) -> date:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Валидация модуля trips ещё не реализована
+
+backend\app\modules\trips\schemas.py:23: NotImplementedError
+___________________ test_trip_u_01_start_after_end_rejected ___________________
+
+    def test_trip_u_01_start_after_end_rejected() -> None:
+>       start = parse_trip_date("2026-05-18")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\trips\test_trip_validators.py:37: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+value = '2026-05-18'
+
+    def parse_trip_date(value: str) -> date:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Валидация модуля trips ещё не реализована
+
+backend\app\modules\trips\schemas.py:23: NotImplementedError
+___________________ test_trip_u_01_sixty_one_days_rejected ____________________
+
+    def test_trip_u_01_sixty_one_days_rejected() -> None:
+>       start = parse_trip_date("2026-06-01")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\trips\test_trip_validators.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+value = '2026-06-01'
+
+    def parse_trip_date(value: str) -> date:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Валидация модуля trips ещё не реализована
+
+backend\app\modules\trips\schemas.py:23: NotImplementedError
+________________ test_trip_u_01_invalid_calendar_date_rejected ________________
+
+    def test_trip_u_01_invalid_calendar_date_rejected() -> None:
+        with pytest.raises(ValueError):
+>           parse_trip_date("2026-02-30")
+
+tests\unit\trips\test_trip_validators.py:52: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+value = '2026-02-30'
+
+    def parse_trip_date(value: str) -> date:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Валидация модуля trips ещё не реализована
+
+backend\app\modules\trips\schemas.py:23: NotImplementedError
+___________________ test_trip_u_01_invalid_format_rejected ____________________
+
+    def test_trip_u_01_invalid_format_rejected() -> None:
+        with pytest.raises(ValueError):
+>           parse_trip_date("10.05.2026")
+
+tests\unit\trips\test_trip_validators.py:57: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+value = '10.05.2026'
+
+    def parse_trip_date(value: str) -> date:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Валидация модуля trips ещё не реализована
+
+backend\app\modules\trips\schemas.py:23: NotImplementedError
+__________________ test_trip_u_02_generates_continuous_days ___________________
+
+    def test_trip_u_02_generates_continuous_days() -> None:
+>       start = parse_trip_date("2026-05-15")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\trips\test_trip_validators.py:63: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+value = '2026-05-15'
+
+    def parse_trip_date(value: str) -> date:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Валидация модуля trips ещё не реализована
+
+backend\app\modules\trips\schemas.py:23: NotImplementedError
+_______________________ test_trip_u_02_single_day_range _______________________
+
+    def test_trip_u_02_single_day_range() -> None:
+>       day = parse_trip_date("2026-06-01")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\trips\test_trip_validators.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+value = '2026-06-01'
+
+    def parse_trip_date(value: str) -> date:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Валидация модуля trips ещё не реализована
+
+backend\app\modules\trips\schemas.py:23: NotImplementedError
+____________________ test_trip_u_03_title_boundaries_valid ____________________
+
+    def test_trip_u_03_title_boundaries_valid() -> None:
+>       assert normalize_title("A") == "A"
+               ^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\trips\test_trip_validators.py:79: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+value = 'A'
+
+    def normalize_title(value: str) -> str:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Валидация модуля trips ещё не реализована
+
+backend\app\modules\trips\schemas.py:19: NotImplementedError
+____________________ test_trip_u_03_title_trims_whitespace ____________________
+
+    def test_trip_u_03_title_trims_whitespace() -> None:
+>       assert normalize_title("  Выходные в Риме  ") == "Выходные в Риме"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\trips\test_trip_validators.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+value = '  Выходные в Риме  '
+
+    def normalize_title(value: str) -> str:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Валидация модуля trips ещё не реализована
+
+backend\app\modules\trips\schemas.py:19: NotImplementedError
+____________________ test_trip_u_03_title_invalid_rejected ____________________
+
+    def test_trip_u_03_title_invalid_rejected() -> None:
+        with pytest.raises(ValueError):
+>           normalize_title("")
+
+tests\unit\trips\test_trip_validators.py:89: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+value = ''
+
+    def normalize_title(value: str) -> str:
+>       raise NotImplementedError(_NOT_IMPLEMENTED)
+E       NotImplementedError: Валидация модуля trips ещё не реализована
+
+backend\app\modules\trips\schemas.py:19: NotImplementedError
+_________________________ test_trip_a_01_create_trip __________________________
+
+client = <starlette.testclient.TestClient object at 0x000001B5DDFBFBC0>
+seed = SeedData(owner_id=UUID('ea3ea7d7-bbc0-4e8f-9876-c51236b80a36'), editor_id=UUID('338c0757-0f91-4a8a-9c7c-0b302b69fb4e')...0000002', outsider_csrf='csrf-token-irina-trips-000000000000003', trip_id=UUID('cff034c0-41a4-4ebd-9b66-4ac49790d954'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x1b5ddfbde80>
+
+    def test_trip_a_01_create_trip(client: TestClient, seed: SeedData, db_conn: Connection[Any]) -> None:
+        response = client.post(
+            "/api/v1/trips",
+            json=VALID_BODY,
+            cookies=auth_cookies(seed.owner_token, seed.owner_csrf),
+            headers=csrf_headers(seed.owner_csrf),
+        )
+>       assert response.status_code == 201
+E       assert 501 == 201
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\trips\test_trips_api.py:39: AssertionError
+_________________________ test_trip_a_02_owner_limit __________________________
+
+client = <starlette.testclient.TestClient object at 0x000001B5DDFE6C60>
+seed = SeedData(owner_id=UUID('8a275dcf-cd76-4b0d-8d33-866390f01ded'), editor_id=UUID('d052ab65-1457-486e-837c-4c46d42edc52')...0000002', outsider_csrf='csrf-token-irina-trips-000000000000003', trip_id=UUID('c55b36a0-b66f-4340-bdf0-fced8ade9cb2'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x1b5ddfe4c50>
+
+    def test_trip_a_02_owner_limit(client: TestClient, seed: SeedData, db_conn: Connection[Any]) -> None:
+        token = "session-token-limit-owner-trips-00000001"
+        csrf = "csrf-token-limit-owner-trips-00000000001"
+        user_id = create_user_with_session(
+            db_conn, login="limit_owner", email="limit_owner@example.com", token=token
+        )
+        for index in range(50):
+            create_trip(
+                db_conn,
+                owner_id=user_id,
+                title=f"Поездка {index}",
+                start_date=date(2026, 1, 1),
+                end_date=date(2026, 1, 2),
+            )
+        response = client.post(
+            "/api/v1/trips",
+            json=VALID_BODY,
+            cookies=auth_cookies(token, csrf),
+            headers=csrf_headers(csrf),
+        )
+>       assert response.status_code == 409
+E       assert 501 == 409
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\trips\test_trips_api.py:79: AssertionError
+__________________ test_trip_a_03_pagination_start_date_desc __________________
+
+client = <starlette.testclient.TestClient object at 0x000001B5DE002030>
+seed = SeedData(owner_id=UUID('f74eb458-681d-4877-86fc-478f78b59968'), editor_id=UUID('67c6f4b9-eaae-4d2c-b3c3-77a360cc85a4')...0000002', outsider_csrf='csrf-token-irina-trips-000000000000003', trip_id=UUID('1c547a8a-5b35-40c4-9938-0913e9d3af36'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x1b5de000d40>
+
+    def test_trip_a_03_pagination_start_date_desc(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        token = "session-token-page-owner-trips-0000001"
+        csrf = "csrf-token-page-owner-trips-00000000001"
+        user_id = create_user_with_session(
+            db_conn, login="page_owner", email="page_owner@example.com", token=token
+        )
+        base = date(2026, 1, 1)
+        for index in range(25):
+            start = base + timedelta(days=index)
+            create_trip(
+                db_conn,
+                owner_id=user_id,
+                title=f"Поездка {index}",
+                start_date=start,
+                end_date=start + timedelta(days=1),
+            )
+        create_trip(
+            db_conn,
+            owner_id=seed.outsider_id,
+            title="Чужая поездка",
+            start_date=date(2027, 1, 1),
+            end_date=date(2027, 1, 2),
+        )
+    
+        first = client.get("/api/v1/trips?page=1", cookies=auth_cookies(token, csrf))
+>       assert first.status_code == 200
+E       assert 501 == 200
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\trips\test_trips_api.py:110: AssertionError
+_________________________ test_trip_a_04_card_access __________________________
+
+client = <starlette.testclient.TestClient object at 0x000001B5DE00DFA0>
+seed = SeedData(owner_id=UUID('1642dca4-5f84-4d86-a086-797612e90781'), editor_id=UUID('797273c9-b1d9-40e9-bdbe-4778a7daf74b')...0000002', outsider_csrf='csrf-token-irina-trips-000000000000003', trip_id=UUID('73dc4ac2-f2b8-497a-98c1-7795721d9eaf'))
+
+    def test_trip_a_04_card_access(client: TestClient, seed: SeedData) -> None:
+        url = f"/api/v1/trips/{seed.trip_id}"
+        owner = client.get(url, cookies=auth_cookies(seed.owner_token, seed.owner_csrf))
+>       assert owner.status_code == 200
+E       assert 501 == 200
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\trips\test_trips_api.py:129: AssertionError
+__________________________ test_trip_a_05_rename_occ __________________________
+
+client = <starlette.testclient.TestClient object at 0x000001B5DE3C01A0>
+seed = SeedData(owner_id=UUID('14ec72c7-a38f-45fb-b9e3-a1b32a5f5ad5'), editor_id=UUID('fb2ad5a7-90b3-46fc-b2de-60f6246f08eb')...0000002', outsider_csrf='csrf-token-irina-trips-000000000000003', trip_id=UUID('0869457b-d8d8-4876-b46f-db2f1b231e25'))
+
+    def test_trip_a_05_rename_occ(client: TestClient, seed: SeedData) -> None:
+        url = f"/api/v1/trips/{seed.trip_id}"
+        updated = client.patch(
+            url,
+            json={"title": "Новое название", "expectedVersion": 1},
+            cookies=auth_cookies(seed.owner_token, seed.owner_csrf),
+            headers=csrf_headers(seed.owner_csrf),
+        )
+>       assert updated.status_code == 200
+E       assert 501 == 200
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\trips\test_trips_api.py:155: AssertionError
+________________________ test_trip_a_06_delete_cascade ________________________
+
+client = <starlette.testclient.TestClient object at 0x000001B5DE3BA630>
+seed = SeedData(owner_id=UUID('2bd1c09b-7af3-4af7-8e72-3ff1bf85c313'), editor_id=UUID('83717935-8ad7-4c0a-b7fa-2bb61ee67045')...0000002', outsider_csrf='csrf-token-irina-trips-000000000000003', trip_id=UUID('be3d4070-1660-4d3a-83c0-3501c6b5d81a'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x1b5de3ec5f0>
+
+    def test_trip_a_06_delete_cascade(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        url = f"/api/v1/trips/{seed.trip_id}"
+        before = trip_child_counts(db_conn, seed.trip_id)
+        assert before["members"] >= 2
+        assert before["places"] >= 1
+        assert before["days"] >= 1
+        assert before["activities"] >= 1
+    
+        forbidden = client.delete(
+            url,
+            cookies=auth_cookies(seed.editor_token, seed.editor_csrf),
+            headers=csrf_headers(seed.editor_csrf),
+        )
+>       assert forbidden.status_code == 403
+E       assert 501 == 403
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\trips\test_trips_api.py:192: AssertionError
+____________________ test_trip_a_07_geo_cities_rate_limit _____________________
+
+client = <starlette.testclient.TestClient object at 0x000001B5DE3BA870>
+seed = SeedData(owner_id=UUID('af81ca5b-37c1-46d7-ac12-3cf8a60f1f05'), editor_id=UUID('9356209c-2f2c-4865-8342-5c1cfcf9385f')...0000002', outsider_csrf='csrf-token-irina-trips-000000000000003', trip_id=UUID('5f01a12e-08ec-42fa-83bd-bcdb3238928e'))
+
+    def test_trip_a_07_geo_cities_rate_limit(client: TestClient, seed: SeedData) -> None:
+        cookies = auth_cookies(seed.owner_token, seed.owner_csrf)
+        first = client.get("/api/v1/geo/cities?q=Rome", cookies=cookies)
+>       assert first.status_code == 200
+E       assert 501 == 200
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\trips\test_trips_api.py:213: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  d:\Git\aidev-vovchekkk\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/api/trips/test_trips_api.py::test_trip_a_01_create_trip
+tests/api/trips/test_trips_api.py::test_trip_a_02_owner_limit
+tests/api/trips/test_trips_api.py::test_trip_a_03_pagination_start_date_desc
+tests/api/trips/test_trips_api.py::test_trip_a_04_card_access
+tests/api/trips/test_trips_api.py::test_trip_a_05_rename_occ
+tests/api/trips/test_trips_api.py::test_trip_a_06_delete_cascade
+tests/api/trips/test_trips_api.py::test_trip_a_07_geo_cities_rate_limit
+  d:\Git\aidev-vovchekkk\.venv\Lib\site-packages\starlette\testclient.py:518: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/unit/trips/test_geo_client.py::test_trip_u_04_parses_nominatim_response
+FAILED tests/unit/trips/test_geo_client.py::test_trip_u_04_empty_response - N...
+FAILED tests/unit/trips/test_geo_client.py::test_trip_u_04_timeout_raises_geo_unavailable
+FAILED tests/unit/trips/test_geo_client.py::test_trip_u_04_network_error_raises_geo_unavailable
+FAILED tests/unit/trips/test_geo_client.py::test_trip_u_04_invalid_json_raises_geo_unavailable
+FAILED tests/unit/trips/test_trip_validators.py::test_trip_u_01_valid_range_four_days
+FAILED tests/unit/trips/test_trip_validators.py::test_trip_u_01_exactly_sixty_days_valid
+FAILED tests/unit/trips/test_trip_validators.py::test_trip_u_01_single_day_valid
+FAILED tests/unit/trips/test_trip_validators.py::test_trip_u_01_start_after_end_rejected
+FAILED tests/unit/trips/test_trip_validators.py::test_trip_u_01_sixty_one_days_rejected
+FAILED tests/unit/trips/test_trip_validators.py::test_trip_u_01_invalid_calendar_date_rejected
+FAILED tests/unit/trips/test_trip_validators.py::test_trip_u_01_invalid_format_rejected
+FAILED tests/unit/trips/test_trip_validators.py::test_trip_u_02_generates_continuous_days
+FAILED tests/unit/trips/test_trip_validators.py::test_trip_u_02_single_day_range
+FAILED tests/unit/trips/test_trip_validators.py::test_trip_u_03_title_boundaries_valid
+FAILED tests/unit/trips/test_trip_validators.py::test_trip_u_03_title_trims_whitespace
+FAILED tests/unit/trips/test_trip_validators.py::test_trip_u_03_title_invalid_rejected
+FAILED tests/api/trips/test_trips_api.py::test_trip_a_01_create_trip - assert...
+FAILED tests/api/trips/test_trips_api.py::test_trip_a_02_owner_limit - assert...
+FAILED tests/api/trips/test_trips_api.py::test_trip_a_03_pagination_start_date_desc
+FAILED tests/api/trips/test_trips_api.py::test_trip_a_04_card_access - assert...
+FAILED tests/api/trips/test_trips_api.py::test_trip_a_05_rename_occ - assert ...
+FAILED tests/api/trips/test_trips_api.py::test_trip_a_06_delete_cascade - ass...
+FAILED tests/api/trips/test_trips_api.py::test_trip_a_07_geo_cities_rate_limit
+24 failed, 8 warnings in 1.64s

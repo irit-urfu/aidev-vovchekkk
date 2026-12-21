@@ -1,0 +1,29 @@
+ДЗ 8 — Часть 2, пункт 7: зелёный прогон после реализации T-002 (auth).
+
+Ветка: lab8
+Красный коммит: 4b2a218 «ДЗ 8 (T-002): тесты auth до реализации (красный коммит)»
+Изменения тестов после красного коммита: отсутствуют (git diff 4b2a218..HEAD -- tests пуст).
+
+Команда (из корня репозитория):
+    set PYTHONIOENCODING=utf-8&& .venv\Scripts\python.exe -m pytest -q
+
+Код завершения: 0
+Итог: 75 passed (38 исходных + 37 новых тестов auth), регрессий schedule нет.
+
+Полный вывод:
+
+........................................................................ [ 96%]
+...                                                                      [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  d:\Git\aidev-vovchekkk\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/api/auth/test_auth_api.py: 22 warnings
+tests/api/schedule/test_schedule_api.py: 24 warnings
+tests/api/schedule/test_schedule_review.py: 22 warnings
+  d:\Git\aidev-vovchekkk\.venv\Lib\site-packages\starlette\testclient.py:518: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+75 passed, 69 warnings in 11.26s
