@@ -64,7 +64,7 @@ def test_trip_l11_a_02_search_pagination_and_sorting(
 ) -> None:
     base = date(2026, 1, 1)
     for index in range(21):
-        start = base + timedelta(days=index)
+        start = base + timedelta(days=20 if index == 19 else index)
         create_trip(
             db_conn,
             owner_id=seed.owner_id,
@@ -86,6 +86,7 @@ def test_trip_l11_a_02_search_pagination_and_sorting(
     assert starts == sorted(starts, reverse=True)
     assert starts[0] == (base + timedelta(days=20)).isoformat()
     ids = [item["id"] for item in first["items"] if item["startDate"] == starts[0]]
+    assert len(ids) == 2
     assert ids == sorted(ids)
 
     assert second_response.status_code == 200
@@ -94,6 +95,24 @@ def test_trip_l11_a_02_search_pagination_and_sorting(
     assert second["total"] == 21
     assert len(second["items"]) == 1
     assert second["items"][0]["title"] == "Совпадение 00"
+
+
+def test_trip_l11_a_02_like_metacharacters_are_literal(
+    client: TestClient, seed: SeedData, db_conn: Connection[Any]
+) -> None:
+    expected_titles = {"Скидка 100%", "Маршрут А_Б", "Каталог \\ Рим"}
+    for title in expected_titles:
+        create_trip(db_conn, owner_id=seed.owner_id, title=title)
+    create_trip(db_conn, owner_id=seed.owner_id, title="Обычная поездка")
+    create_trip(db_conn, owner_id=seed.owner_id, title="Маршрут АХБ")
+
+    cookies = auth_cookies(seed.owner_token, seed.owner_csrf)
+    for query, expected in (("%", "Скидка 100%"), ("_", "Маршрут А_Б"), ("\\", "Каталог \\ Рим")):
+        response = client.get("/api/v1/trips", params={"q": query}, cookies=cookies)
+        assert response.status_code == 200
+        body = response.json()
+        assert body["total"] == 1
+        assert [item["title"] for item in body["items"]] == [expected]
 
 
 def test_trip_l11_a_03_query_length_boundaries(

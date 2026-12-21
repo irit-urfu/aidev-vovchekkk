@@ -123,6 +123,11 @@ def get_member_role(conn: Connection[Any], trip_id: UUID, user_id: UUID) -> str 
     return None if row is None else cast(str, row[0])
 
 
+def _search_pattern(query: str) -> str:
+    escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
 def list_trips_for_user(
     conn: Connection[Any],
     user_id: UUID,
@@ -134,10 +139,10 @@ def list_trips_for_user(
     rows = conn.execute(
         "SELECT t.id, t.title, t.city_name, t.start_date, t.end_date, t.version, m.role "
         "FROM trips t JOIN trip_members m ON m.trip_id = t.id "
-        "WHERE m.user_id = %s AND (%s = '' OR t.title ILIKE %s) "
+        "WHERE m.user_id = %s AND (%s = '' OR t.title ILIKE %s ESCAPE '\\') "
         "ORDER BY t.start_date DESC, t.id ASC "
         "LIMIT %s OFFSET %s",
-        (user_id, query, f"%{query}%", limit, offset),
+        (user_id, query, _search_pattern(query), limit, offset),
     ).fetchall()
     return [_trip_list_row(row) for row in rows]
 
@@ -145,8 +150,8 @@ def list_trips_for_user(
 def count_trips_for_user(conn: Connection[Any], user_id: UUID, *, query: str) -> int:
     row = conn.execute(
         "SELECT COUNT(*) FROM trips t JOIN trip_members m ON m.trip_id = t.id "
-        "WHERE m.user_id = %s AND (%s = '' OR t.title ILIKE %s)",
-        (user_id, query, f"%{query}%"),
+        "WHERE m.user_id = %s AND (%s = '' OR t.title ILIKE %s ESCAPE '\\')",
+        (user_id, query, _search_pattern(query)),
     ).fetchone()
     return 0 if row is None else int(row[0])
 

@@ -32,16 +32,13 @@ test('E2E-TRIP-02: поиск по названию, пустой результ
   await register(page, login, uniqueEmail(login));
 
   const romeTitle = `Римские каникулы ${uniqueSuffix()}`;
-  const mountainsTitle = `Отпуск в горах ${uniqueSuffix()}`;
   await createTrip(page, romeTitle);
-  await page.getByRole('button', { name: 'К поездкам' }).click();
-  await createTrip(page, mountainsTitle);
   await page.getByRole('button', { name: 'К поездкам' }).click();
 
   const search = page.getByLabel('Поиск по названию');
   await search.fill('рим');
   await expect(page.getByRole('heading', { name: romeTitle })).toBeVisible();
-  await expect(page.getByRole('heading', { name: mountainsTitle })).toHaveCount(0);
+  await expect(page.locator('article')).toHaveCount(1);
 
   await search.fill('Нет такой поездки');
   await expect(page.getByText('По запросу ничего не найдено')).toBeVisible();
@@ -50,7 +47,6 @@ test('E2E-TRIP-02: поиск по названию, пустой результ
 
   await search.fill('');
   await expect(page.getByRole('heading', { name: romeTitle })).toBeVisible();
-  await expect(page.getByRole('heading', { name: mountainsTitle })).toBeVisible();
 
   await search.fill('рим');
   const resultCard = page.locator('article').filter({ hasText: romeTitle });
@@ -80,9 +76,22 @@ test('E2E-TRIP-03: ошибка поиска, повтор и игнориров
     await route.continue();
   });
 
+  await page.setViewportSize({ width: 360, height: 800 });
   const search = page.getByLabel('Поиск по названию');
+  const searchWrapper = search.locator('..');
+  const searchBox = await searchWrapper.boundingBox();
+  expect(searchBox).not.toBeNull();
+  expect(searchBox!.height).toBeGreaterThanOrEqual(44);
+  const inactiveBorder = await searchWrapper.evaluate((element) => getComputedStyle(element).borderColor);
+  await search.focus();
+  await expect(search).toBeFocused();
+  const activeBorder = await searchWrapper.evaluate((element) => getComputedStyle(element).borderColor);
+  expect(activeBorder).not.toBe(inactiveBorder);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+
   await search.fill('Рим');
   await page.waitForTimeout(350);
+  await expect(page.locator('.trip-skeleton').first()).toBeVisible();
   await search.fill('Отпуск');
   await expect(page.getByRole('heading', { name: vacationTitle })).toBeVisible();
   await expect(page.getByRole('heading', { name: romeTitle })).toHaveCount(0);
@@ -98,4 +107,17 @@ test('E2E-TRIP-03: ошибка поиска, повтор и игнориров
   await page.unroute('**/api/v1/trips?*q=Ошибка*');
   await page.getByRole('button', { name: 'Повторить попытку' }).click();
   await expect(page.getByText('По запросу ничего не найдено')).toBeVisible();
+
+  await search.focus();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.press('Backspace');
+  await expect(page.getByRole('heading', { name: romeTitle })).toBeVisible();
+  await expect(page.getByRole('heading', { name: vacationTitle })).toBeVisible();
+  await page.keyboard.type('Отпуск');
+  await expect(page.getByRole('heading', { name: vacationTitle })).toBeVisible();
+  await expect(page.getByRole('heading', { name: romeTitle })).toHaveCount(0);
+  const openResult = page.getByRole('button', { name: 'Открыть поездку' });
+  await openResult.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(vacationTitle, { exact: true })).toBeVisible();
 });
