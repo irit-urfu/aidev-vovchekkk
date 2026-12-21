@@ -1,0 +1,17 @@
+.git
+.venv
+.idea
+.env
+**/__pycache__
+*.pyc
+tests
+lab
+reports
+docs
+frontend/node_modules
+frontend/src
+frontend/index.html
+frontend/package.json
+frontend/package-lock.json
+frontend/tsconfig.json
+frontend/vite.config.ts

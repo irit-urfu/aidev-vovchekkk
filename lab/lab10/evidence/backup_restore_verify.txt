@@ -1,0 +1,18 @@
+encrypted_bytes=164722
+within_40mib=True
+table=activities rows=42 parity=OK
+table=idempotency_keys rows=0 parity=OK
+table=places rows=42 parity=OK
+table=schema_migrations rows=1 parity=OK
+table=sessions rows=209 parity=OK
+table=trip_day_states rows=31 parity=OK
+table=trip_invites rows=32 parity=OK
+table=trip_members rows=132 parity=OK
+table=trips rows=102 parity=OK
+table=users rows=210 parity=OK
+fk_constraints_checked=13 fk_errors=0
+restored_app_health_live= 200 {"status":"ok"}
+restored_app_health_ready= 200 {"status":"ok"}
+restore_plus_app_seconds=7.63
+total_rto_seconds=37.63
+rto_within_4h=True

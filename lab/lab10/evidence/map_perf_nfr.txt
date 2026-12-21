@@ -1,0 +1,5 @@
+FPS_PHASE (30s active zoom/pan, 200 POI + 100 activities + 99 polyline segments, Chromium GPU ANGLE D3D11)
+{"frameCount":1514,"avgFps":49.83,"p95FrameMs":33.4,"pctFastFrames":97.62,"maxLongTaskMs":117}
+
+MEMORY_PHASE (10m continuous map interaction, Chromium + --enable-precise-memory-info + CDP HeapProfiler.collectGarbage)
+{"soakMinutes":10,"usedJSHeapMiB":56.33,"cdpJSHeapMiB":26.38,"within400MiB":true}
