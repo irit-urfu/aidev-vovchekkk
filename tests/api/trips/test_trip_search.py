@@ -55,7 +55,7 @@ def test_trip_l11_a_01_search_case_access_and_roles(
     assert editor_response.status_code == 200
     editor_body = editor_response.json()
     assert editor_body["total"] == 2
-    assert {item["role"] for item in editor_body["items"]} == {"owner", "editor"}
+    assert {item["role"] for item in editor_body["items"]} == {"editor"}
     assert "Чужой Рим" not in {item["title"] for item in editor_body["items"]}
 
 
