@@ -55,7 +55,7 @@ test('E2E-TRIP-02: поиск по названию, пустой результ
   await search.fill('рим');
   const resultCard = page.locator('article').filter({ hasText: romeTitle });
   await resultCard.getByRole('button', { name: 'Открыть поездку' }).click();
-  await expect(page.getByRole('heading', { name: romeTitle })).toBeVisible();
+  await expect(page.getByRole('button', { name: romeTitle })).toBeVisible();
 });
 
 test('E2E-TRIP-03: ошибка поиска, повтор и игнорирование устаревшего ответа', async ({
