@@ -127,24 +127,26 @@ def list_trips_for_user(
     conn: Connection[Any],
     user_id: UUID,
     *,
+    query: str,
     limit: int,
     offset: int,
 ) -> list[TripListRow]:
     rows = conn.execute(
         "SELECT t.id, t.title, t.city_name, t.start_date, t.end_date, t.version, m.role "
         "FROM trips t JOIN trip_members m ON m.trip_id = t.id "
-        "WHERE m.user_id = %s "
+        "WHERE m.user_id = %s AND (%s = '' OR t.title ILIKE %s) "
         "ORDER BY t.start_date DESC, t.id ASC "
         "LIMIT %s OFFSET %s",
-        (user_id, limit, offset),
+        (user_id, query, f"%{query}%", limit, offset),
     ).fetchall()
     return [_trip_list_row(row) for row in rows]
 
 
-def count_trips_for_user(conn: Connection[Any], user_id: UUID) -> int:
+def count_trips_for_user(conn: Connection[Any], user_id: UUID, *, query: str) -> int:
     row = conn.execute(
-        "SELECT COUNT(*) FROM trip_members WHERE user_id = %s",
-        (user_id,),
+        "SELECT COUNT(*) FROM trips t JOIN trip_members m ON m.trip_id = t.id "
+        "WHERE m.user_id = %s AND (%s = '' OR t.title ILIKE %s)",
+        (user_id, query, f"%{query}%"),
     ).fetchone()
     return 0 if row is None else int(row[0])
 

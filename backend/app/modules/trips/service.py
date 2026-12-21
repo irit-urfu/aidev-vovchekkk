@@ -28,6 +28,7 @@ _LIMIT_MESSAGE = "Достигнут лимит 50 поездок. Удалит�
 _TRIP_NOT_FOUND_MESSAGE = "Поездка не найдена"
 _VERSION_CONFLICT_MESSAGE = "Поездка была изменена. Обновите данные и повторите действие"
 _EMPTY_QUERY_MESSAGE = "Введите название города для поиска"
+_SEARCH_QUERY_MESSAGE = "Запрос поиска должен содержать не более 100 символов"
 
 
 def _trip_card(trip: repository.TripRow, role: str) -> TripCard:
@@ -80,14 +81,22 @@ def create_trip(user_id: UUID, payload: TripCreateRequest) -> TripCard:
     )
 
 
-def list_trips(user_id: UUID, page: int) -> TripListResponse:
-    """Пагинированный список поездок пользователя (ФТ-12)."""
+def list_trips(user_id: UUID, page: int, query: str | None = None) -> TripListResponse:
+    """Пагинированный список поездок пользователя с поиском по названию."""
+    normalized_query = "" if query is None else query.strip()
+    if len(normalized_query) > 100:
+        raise AppError(
+            400,
+            "VALIDATION_FAILED",
+            _SEARCH_QUERY_MESSAGE,
+            {"fields": [{"field": "q", "message": _SEARCH_QUERY_MESSAGE}]},
+        )
     offset = (page - 1) * PAGE_SIZE
     with with_tx() as conn:
         rows = repository.list_trips_for_user(
-            conn, user_id, limit=PAGE_SIZE, offset=offset
+            conn, user_id, query=normalized_query, limit=PAGE_SIZE, offset=offset
         )
-        total = repository.count_trips_for_user(conn, user_id)
+        total = repository.count_trips_for_user(conn, user_id, query=normalized_query)
         members_by_trip = repository.list_members_for_trips(
             conn, [row.id for row in rows]
         )

@@ -436,6 +436,10 @@ a:focus-visible {
   gap: 6px;
 }
 
+.trip-search {
+  width: min(100%, 480px);
+}
+
 .field__label {
   font-size: 12px;
   line-height: 17px;

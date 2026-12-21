@@ -94,7 +94,13 @@ export const api = {
     apiRequest<User>('POST', '/auth/register', { email, login, password }),
   logout: () => apiRequest<{ status: string }>('POST', '/auth/logout'),
 
-  listTrips: (page = 1) => apiRequest<TripListResponse>('GET', `/trips?page=${page}`),
+  listTrips: (page = 1, q = '') => {
+    const params = new URLSearchParams({ page: String(page) });
+    if (q.trim() !== '') {
+      params.set('q', q.trim());
+    }
+    return apiRequest<TripListResponse>('GET', `/trips?${params.toString()}`);
+  },
   createTrip: (payload: CreateTripPayload) => apiRequest<TripCard>('POST', '/trips', payload),
   getTrip: (tripId: string) => apiRequest<TripCard>('GET', `/trips/${tripId}`),
   renameTrip: (tripId: string, title: string, expectedVersion: number) =>

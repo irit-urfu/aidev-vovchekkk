@@ -44,15 +44,21 @@ export function TripsScreen(props: {
   const { invites, onOpenInvites, onOpenTrip } = props;
   const [trips, setTrips] = useState<TripListItem[] | null>(null);
   const [page, setPage] = useState(1);
+  const [query, setQuery] = useState('');
   const [total, setTotal] = useState(0);
   const [loadError, setLoadError] = useState<UiError | null>(null);
   const [creating, setCreating] = useState(false);
   const [membersTrip, setMembersTrip] = useState<TripCard | null>(null);
+  const latestRequest = useRef(0);
 
-  const load = useCallback(async (targetPage = page): Promise<void> => {
+  const load = useCallback(async (targetPage = page, targetQuery = query.trim()): Promise<void> => {
+    const requestId = ++latestRequest.current;
     setLoadError(null);
     try {
-      const result = await api.listTrips(targetPage);
+      const result = await api.listTrips(targetPage, targetQuery);
+      if (requestId !== latestRequest.current) {
+        return;
+      }
       if (result.items.length === 0 && targetPage > 1 && result.total > 0) {
         setPage(targetPage - 1);
         return;
@@ -60,14 +66,20 @@ export function TripsScreen(props: {
       setTrips(result.items);
       setTotal(result.total);
     } catch (caught) {
+      if (requestId !== latestRequest.current) {
+        return;
+      }
       setLoadError(toUiError(caught));
       setTrips([]);
     }
-  }, [page]);
+  }, [page, query]);
 
   useEffect(() => {
-    void load(page);
-  }, [load, page]);
+    latestRequest.current += 1;
+    setTrips(null);
+    const handle = window.setTimeout(() => void load(page, query.trim()), 300);
+    return () => window.clearTimeout(handle);
+  }, [load, page, query]);
 
   const invite = invites !== null && invites.length > 0 ? invites[0] : null;
   const inviteCount = invites?.length ?? 0;
@@ -104,6 +116,19 @@ export function TripsScreen(props: {
             <IconPlus size={20} />
           </IconButton>
         </span>
+      </div>
+
+      <div className="trip-search">
+        <TextField
+          label={t('tripSearchLabel')}
+          value={query}
+          onChange={(value) => {
+            setQuery(value);
+            setPage(1);
+          }}
+          placeholder={t('tripSearchPlaceholder')}
+          icon={<IconSearch size={16} />}
+        />
       </div>
 
       {invite !== null && loadError === null ? (
@@ -152,18 +177,37 @@ export function TripsScreen(props: {
           }
         />
       ) : trips.length === 0 ? (
-        <StateCard
-          tone="pine"
-          icon={<IconMapPin size={32} />}
-          title={t('emptyTripsTitle')}
-          body={t('emptyTripsBody')}
-          action={
-            <Button onClick={() => setCreating(true)}>
-              <IconPlus size={16} />
-              <span>{t('createFirstTrip')}</span>
-            </Button>
-          }
-        />
+        query.trim() !== '' ? (
+          <StateCard
+            tone="pine"
+            icon={<IconSearch size={32} />}
+            title={t('emptyTripSearchTitle')}
+            body={t('emptyTripSearchBody')}
+            action={
+              <Button
+                onClick={() => {
+                  setQuery('');
+                  setPage(1);
+                }}
+              >
+                <span>{t('clearTripSearch')}</span>
+              </Button>
+            }
+          />
+        ) : (
+          <StateCard
+            tone="pine"
+            icon={<IconMapPin size={32} />}
+            title={t('emptyTripsTitle')}
+            body={t('emptyTripsBody')}
+            action={
+              <Button onClick={() => setCreating(true)}>
+                <IconPlus size={16} />
+                <span>{t('createFirstTrip')}</span>
+              </Button>
+            }
+          />
+        )
       ) : (
         <>
           <div className="grid-cards">

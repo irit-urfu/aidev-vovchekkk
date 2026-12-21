@@ -56,9 +56,10 @@ def geo_cities(
 @router.get("/trips")
 def list_trips(
     page: int = Query(default=1, ge=1),
+    q: str | None = Query(default=None),
     auth: AuthContext = Depends(require_auth),
 ) -> dict[str, Any]:
-    return _dump(service.list_trips(auth.user_id, page))
+    return _dump(service.list_trips(auth.user_id, page, q))
 
 
 @router.post("/trips", status_code=201)
