@@ -1,0 +1,545 @@
+FFFFFFFFFFFFF.FFF.FFFFFFFFFFF.                                           [100%]
+================================== FAILURES ===================================
+____________________________ test_parse_bbox_valid ____________________________
+
+    def test_parse_bbox_valid() -> None:
+>       bbox = parse_bbox("12.48,41.89,12.50,41.91")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\map_places\test_places_validators.py:25: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+raw = '12.48,41.89,12.50,41.91'
+
+    def parse_bbox(raw: str) -> Bbox:
+        """Разбирает и валидирует `bbox=minLon,minLat,maxLon,maxLat` (ФТ-35)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\map_places\schemas.py:28: NotImplementedError
+_______________________ test_parse_bbox_invalid[1,2,3] ________________________
+
+raw = '1,2,3'
+
+    @pytest.mark.parametrize(
+        "raw",
+        ["1,2,3", "a,b,c,d", "12,41,12,41", "200,0,1,1", "12,41,12,95", "", "1,2,3,4,5"],
+    )
+    def test_parse_bbox_invalid(raw: str) -> None:
+        with pytest.raises(AppError) as exc:
+>           parse_bbox(raw)
+
+tests\unit\map_places\test_places_validators.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+raw = '1,2,3'
+
+    def parse_bbox(raw: str) -> Bbox:
+        """Разбирает и валидирует `bbox=minLon,minLat,maxLon,maxLat` (ФТ-35)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\map_places\schemas.py:28: NotImplementedError
+______________________ test_parse_bbox_invalid[a,b,c,d] _______________________
+
+raw = 'a,b,c,d'
+
+    @pytest.mark.parametrize(
+        "raw",
+        ["1,2,3", "a,b,c,d", "12,41,12,41", "200,0,1,1", "12,41,12,95", "", "1,2,3,4,5"],
+    )
+    def test_parse_bbox_invalid(raw: str) -> None:
+        with pytest.raises(AppError) as exc:
+>           parse_bbox(raw)
+
+tests\unit\map_places\test_places_validators.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+raw = 'a,b,c,d'
+
+    def parse_bbox(raw: str) -> Bbox:
+        """Разбирает и валидирует `bbox=minLon,minLat,maxLon,maxLat` (ФТ-35)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\map_places\schemas.py:28: NotImplementedError
+____________________ test_parse_bbox_invalid[12,41,12,41] _____________________
+
+raw = '12,41,12,41'
+
+    @pytest.mark.parametrize(
+        "raw",
+        ["1,2,3", "a,b,c,d", "12,41,12,41", "200,0,1,1", "12,41,12,95", "", "1,2,3,4,5"],
+    )
+    def test_parse_bbox_invalid(raw: str) -> None:
+        with pytest.raises(AppError) as exc:
+>           parse_bbox(raw)
+
+tests\unit\map_places\test_places_validators.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+raw = '12,41,12,41'
+
+    def parse_bbox(raw: str) -> Bbox:
+        """Разбирает и валидирует `bbox=minLon,minLat,maxLon,maxLat` (ФТ-35)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\map_places\schemas.py:28: NotImplementedError
+_____________________ test_parse_bbox_invalid[200,0,1,1] ______________________
+
+raw = '200,0,1,1'
+
+    @pytest.mark.parametrize(
+        "raw",
+        ["1,2,3", "a,b,c,d", "12,41,12,41", "200,0,1,1", "12,41,12,95", "", "1,2,3,4,5"],
+    )
+    def test_parse_bbox_invalid(raw: str) -> None:
+        with pytest.raises(AppError) as exc:
+>           parse_bbox(raw)
+
+tests\unit\map_places\test_places_validators.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+raw = '200,0,1,1'
+
+    def parse_bbox(raw: str) -> Bbox:
+        """Разбирает и валидирует `bbox=minLon,minLat,maxLon,maxLat` (ФТ-35)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\map_places\schemas.py:28: NotImplementedError
+____________________ test_parse_bbox_invalid[12,41,12,95] _____________________
+
+raw = '12,41,12,95'
+
+    @pytest.mark.parametrize(
+        "raw",
+        ["1,2,3", "a,b,c,d", "12,41,12,41", "200,0,1,1", "12,41,12,95", "", "1,2,3,4,5"],
+    )
+    def test_parse_bbox_invalid(raw: str) -> None:
+        with pytest.raises(AppError) as exc:
+>           parse_bbox(raw)
+
+tests\unit\map_places\test_places_validators.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+raw = '12,41,12,95'
+
+    def parse_bbox(raw: str) -> Bbox:
+        """Разбирает и валидирует `bbox=minLon,minLat,maxLon,maxLat` (ФТ-35)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\map_places\schemas.py:28: NotImplementedError
+__________________________ test_parse_bbox_invalid[] __________________________
+
+raw = ''
+
+    @pytest.mark.parametrize(
+        "raw",
+        ["1,2,3", "a,b,c,d", "12,41,12,41", "200,0,1,1", "12,41,12,95", "", "1,2,3,4,5"],
+    )
+    def test_parse_bbox_invalid(raw: str) -> None:
+        with pytest.raises(AppError) as exc:
+>           parse_bbox(raw)
+
+tests\unit\map_places\test_places_validators.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+raw = ''
+
+    def parse_bbox(raw: str) -> Bbox:
+        """Разбирает и валидирует `bbox=minLon,minLat,maxLon,maxLat` (ФТ-35)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\map_places\schemas.py:28: NotImplementedError
+_____________________ test_parse_bbox_invalid[1,2,3,4,5] ______________________
+
+raw = '1,2,3,4,5'
+
+    @pytest.mark.parametrize(
+        "raw",
+        ["1,2,3", "a,b,c,d", "12,41,12,41", "200,0,1,1", "12,41,12,95", "", "1,2,3,4,5"],
+    )
+    def test_parse_bbox_invalid(raw: str) -> None:
+        with pytest.raises(AppError) as exc:
+>           parse_bbox(raw)
+
+tests\unit\map_places\test_places_validators.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+raw = '1,2,3,4,5'
+
+    def parse_bbox(raw: str) -> Bbox:
+        """Разбирает и валидирует `bbox=minLon,minLat,maxLon,maxLat` (ФТ-35)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\map_places\schemas.py:28: NotImplementedError
+____________________________ test_is_outside_city _____________________________
+
+    def test_is_outside_city() -> None:
+>       assert is_outside_city(41.8902, 12.4922, 41.8905, 12.4925) is False
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\map_places\test_places_validators.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+city_lat = 41.8902, city_lon = 12.4922, lat = 41.8905, lon = 12.4925
+
+    def is_outside_city(city_lat: float, city_lon: float, lat: float, lon: float) -> bool:
+        """Определяет, лежит ли точка за границами города назначения (ФТ-42)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\map_places\schemas.py:33: NotImplementedError
+________________________ test_check_custom_limit_ok[0] ________________________
+
+count = 0
+
+    @pytest.mark.parametrize("count", [0, 100, MAX_CUSTOM_PLACES - 1])
+    def test_check_custom_limit_ok(count: int) -> None:
+>       check_custom_limit(count)
+
+tests\unit\map_places\test_places_validators.py:51: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+custom_count = 0
+
+    def check_custom_limit(custom_count: int) -> None:
+        """Проверяет лимит 300 пользовательских мест на поездку (ФТ-37, БП-8)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\map_places\schemas.py:38: NotImplementedError
+_______________________ test_check_custom_limit_ok[100] _______________________
+
+count = 100
+
+    @pytest.mark.parametrize("count", [0, 100, MAX_CUSTOM_PLACES - 1])
+    def test_check_custom_limit_ok(count: int) -> None:
+>       check_custom_limit(count)
+
+tests\unit\map_places\test_places_validators.py:51: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+custom_count = 100
+
+    def check_custom_limit(custom_count: int) -> None:
+        """Проверяет лимит 300 пользовательских мест на поездку (ФТ-37, БП-8)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\map_places\schemas.py:38: NotImplementedError
+_______________________ test_check_custom_limit_ok[299] _______________________
+
+count = 299
+
+    @pytest.mark.parametrize("count", [0, 100, MAX_CUSTOM_PLACES - 1])
+    def test_check_custom_limit_ok(count: int) -> None:
+>       check_custom_limit(count)
+
+tests\unit\map_places\test_places_validators.py:51: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+custom_count = 299
+
+    def check_custom_limit(custom_count: int) -> None:
+        """Проверяет лимит 300 пользовательских мест на поездку (ФТ-37, БП-8)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\map_places\schemas.py:38: NotImplementedError
+______________________ test_check_custom_limit_exceeded _______________________
+
+    def test_check_custom_limit_exceeded() -> None:
+        with pytest.raises(AppError) as exc:
+>           check_custom_limit(MAX_CUSTOM_PLACES)
+
+tests\unit\map_places\test_places_validators.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+custom_count = 300
+
+    def check_custom_limit(custom_count: int) -> None:
+        """Проверяет лимит 300 пользовательских мест на поездку (ФТ-37, БП-8)."""
+>       raise NotImplementedError
+E       NotImplementedError
+
+backend\app\modules\map_places\schemas.py:38: NotImplementedError
+_________________ test_search_pois_calls_overpass_outside_tx __________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000250711F28D0>
+
+    def test_search_pois_calls_overpass_outside_tx(monkeypatch: pytest.MonkeyPatch) -> None:
+        """Overpass вызывается вне транзакции БД (НФТ-12)."""
+        state = {"in_tx": False}
+    
+        @contextmanager
+        def fake_tx() -> Iterator[Any]:
+            state["in_tx"] = True
+            try:
+                yield object()
+            finally:
+                state["in_tx"] = False
+    
+>       monkeypatch.setattr(service, "with_tx", fake_tx)
+E       AttributeError: <module 'backend.app.modules.map_places.service' from 'd:\\Git\\aidev-vovchekkk\\backend\\app\\modules\\map_places\\service.py'> has no attribute 'with_tx'
+
+tests\unit\map_places\test_places_validators.py:78: AttributeError
+__________________________ test_search_pois_success ___________________________
+
+client = <starlette.testclient.TestClient object at 0x00000250711F13D0>
+seed = SeedData(owner_id=UUID('81cbdb71-2817-49e8-b3db-23d1e8abedb5'), editor_id=UUID('6200b974-bf93-40c5-addb-d946612f2dbe')...ed_place_id=UUID('bf42ab96-4c80-414c-a283-1ccad7b13056'), unused_place_id=UUID('458b096e-af7a-4cee-becf-a9d2e48c33e6'))
+
+    def test_search_pois_success(client: TestClient, seed: SeedData) -> None:
+        resp = _owner_get(client, seed, f"/api/v1/trips/{seed.trip_id}/pois?bbox={BBOX}")
+>       assert resp.status_code == 200, resp.text
+E       AssertionError: {"error":"NOT_IMPLEMENTED","message":"Модуль карты и мест ещё не реализован","requestId":"b09510fb-d622-485d-996f-6e5a72a3d6ef"}
+E       assert 501 == 200
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\map_places\test_map_places_api.py:24: AssertionError
+________________________ test_search_pois_invalid_bbox ________________________
+
+client = <starlette.testclient.TestClient object at 0x0000025070F67740>
+seed = SeedData(owner_id=UUID('85498b4a-ee3c-466f-9f66-2631bad2d973'), editor_id=UUID('76083a36-efc9-4589-aa82-409155352da0')...ed_place_id=UUID('82bf456a-2721-4456-aed4-aaadda18698a'), unused_place_id=UUID('a7acff09-7926-4715-b3c4-b21efe3ede13'))
+
+    def test_search_pois_invalid_bbox(client: TestClient, seed: SeedData) -> None:
+        resp = _owner_get(client, seed, f"/api/v1/trips/{seed.trip_id}/pois?bbox=1,2,3")
+>       assert resp.status_code == 400
+E       assert 501 == 400
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\map_places\test_map_places_api.py:37: AssertionError
+_________________________ test_search_pois_rate_limit _________________________
+
+client = <starlette.testclient.TestClient object at 0x000002507133FBF0>
+seed = SeedData(owner_id=UUID('32f445b4-2aaf-4349-8d91-68124f34f8f4'), editor_id=UUID('44ca5bc1-d6df-4084-9148-0360a940ec54')...ed_place_id=UUID('b61981b5-453e-4708-8aed-0816d5df1004'), unused_place_id=UUID('75ee63e3-2567-458d-a2f4-26c4ffbb7d09'))
+
+    def test_search_pois_rate_limit(client: TestClient, seed: SeedData) -> None:
+        path = f"/api/v1/trips/{seed.trip_id}/pois?bbox={BBOX}"
+>       assert _owner_get(client, seed, path).status_code == 200
+E       AssertionError: assert 501 == 200
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+E        +    where <Response [501 Not Implemented]> = _owner_get(<starlette.testclient.TestClient object at 0x000002507133FBF0>, SeedData(owner_id=UUID('32f445b4-2aaf-4349-8d91-68124f34f8f4'), editor_id=UUID('44ca5bc1-d6df-4084-9148-0360a940ec54')...ed_place_id=UUID('b61981b5-453e-4708-8aed-0816d5df1004'), unused_place_id=UUID('75ee63e3-2567-458d-a2f4-26c4ffbb7d09')), '/api/v1/trips/f487d921-1686-48ee-a84f-c8136e2b1674/pois?bbox=12.48,41.89,12.50,41.91')
+
+tests\api\map_places\test_map_places_api.py:51: AssertionError
+____________________ test_search_pois_overpass_unavailable ____________________
+
+client = <starlette.testclient.TestClient object at 0x00000250713590A0>
+seed = SeedData(owner_id=UUID('35485ca0-8634-4704-85fa-b0bca11aed3f'), editor_id=UUID('e17f9615-5710-423d-9cf3-05e754ff07a4')...ed_place_id=UUID('3553684d-cb98-444f-a108-c7433a6b9040'), unused_place_id=UUID('bbc51545-fa7d-4a98-8b16-7deb2402e1d8'))
+fake_overpass = <conftest.FakeOverpassClient object at 0x0000025071358410>
+
+    def test_search_pois_overpass_unavailable(
+        client: TestClient, seed: SeedData, fake_overpass: FakeOverpassClient
+    ) -> None:
+        fake_overpass.fail = True
+        resp = _owner_get(client, seed, f"/api/v1/trips/{seed.trip_id}/pois?bbox={BBOX}")
+>       assert resp.status_code == 502
+E       assert 501 == 502
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\map_places\test_map_places_api.py:63: AssertionError
+__________________________ test_list_places_is_used ___________________________
+
+client = <starlette.testclient.TestClient object at 0x0000025071242570>
+seed = SeedData(owner_id=UUID('4498aad2-bf19-4043-a87e-abdfae04d497'), editor_id=UUID('99254140-6f87-46f1-9cd5-e2ff8050e8e8')...ed_place_id=UUID('26e338bd-d19f-4f6c-ba8b-b7c39445e65a'), unused_place_id=UUID('de625277-cc29-4e42-8aba-192994cd0421'))
+
+    def test_list_places_is_used(client: TestClient, seed: SeedData) -> None:
+        resp = _owner_get(client, seed, f"/api/v1/trips/{seed.trip_id}/places")
+>       assert resp.status_code == 200, resp.text
+E       AssertionError: {"error":"NOT_IMPLEMENTED","message":"Модуль карты и мест ещё не реализован","requestId":"43de7ea5-b9fa-47b4-ba96-e55a2335538c"}
+E       assert 501 == 200
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\map_places\test_map_places_api.py:69: AssertionError
+__________________________ test_create_custom_place ___________________________
+
+client = <starlette.testclient.TestClient object at 0x0000025071376D50>
+seed = SeedData(owner_id=UUID('a6dafb16-18fd-4ec2-af12-c4668d55c083'), editor_id=UUID('cd816118-a201-4873-aa98-bc1fbef24481')...ed_place_id=UUID('1c3a3427-053e-41a2-84e8-c0ad93989a16'), unused_place_id=UUID('01eba1df-5d03-4899-b128-def36f8cf3b0'))
+
+    def test_create_custom_place(client: TestClient, seed: SeedData) -> None:
+        resp = client.post(
+            f"/api/v1/trips/{seed.trip_id}/places",
+            json={"name": "Вокзал Термини", "lat": 41.9010, "lon": 12.5010},
+            cookies=auth_cookies(seed.owner_token, seed.owner_csrf),
+            headers=csrf_headers(seed.owner_csrf),
+        )
+>       assert resp.status_code == 201, resp.text
+E       AssertionError: {"error":"NOT_IMPLEMENTED","message":"Модуль карты и мест ещё не реализован","requestId":"defc03b9-51f5-49e1-82ae-84013bb66c81"}
+E       assert 501 == 201
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\map_places\test_map_places_api.py:83: AssertionError
+___________________ test_create_custom_place_invalid_coords ___________________
+
+client = <starlette.testclient.TestClient object at 0x0000025071358E00>
+seed = SeedData(owner_id=UUID('1c2ca1e0-8861-4782-90e9-4be334e8dcd8'), editor_id=UUID('dbd67d06-2e7d-4a39-8026-391b6ed27cdb')...ed_place_id=UUID('afb55b05-4522-445f-89ca-e1d9353fb8fa'), unused_place_id=UUID('e0d75c0b-d281-4e67-8168-171f8f6de926'))
+
+    def test_create_custom_place_invalid_coords(client: TestClient, seed: SeedData) -> None:
+        resp = client.post(
+            f"/api/v1/trips/{seed.trip_id}/places",
+            json={"name": "Точка", "lat": 91.0, "lon": 12.0},
+            cookies=auth_cookies(seed.owner_token, seed.owner_csrf),
+            headers=csrf_headers(seed.owner_csrf),
+        )
+>       assert resp.status_code == 400
+E       assert 501 == 400
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\map_places\test_map_places_api.py:98: AssertionError
+___________________ test_create_custom_place_name_too_long ____________________
+
+client = <starlette.testclient.TestClient object at 0x00000250711F0050>
+seed = SeedData(owner_id=UUID('e1fb1346-49bb-4ba9-993f-01cff5434ca6'), editor_id=UUID('97d10933-74da-4897-90a6-589c6a10f1ab')...ed_place_id=UUID('0bbc5deb-5ff8-4b29-9400-07c47f68cf8f'), unused_place_id=UUID('f1a07972-b1f3-4a3a-a22b-6eebb47166c1'))
+
+    def test_create_custom_place_name_too_long(client: TestClient, seed: SeedData) -> None:
+        resp = client.post(
+            f"/api/v1/trips/{seed.trip_id}/places",
+            json={"name": "x" * 151, "lat": 41.9, "lon": 12.5},
+            cookies=auth_cookies(seed.owner_token, seed.owner_csrf),
+            headers=csrf_headers(seed.owner_csrf),
+        )
+>       assert resp.status_code == 400
+E       assert 501 == 400
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\map_places\test_map_places_api.py:108: AssertionError
+_______________________ test_create_custom_place_limit ________________________
+
+client = <starlette.testclient.TestClient object at 0x00000250713B72C0>
+seed = SeedData(owner_id=UUID('328dac17-d45b-4d31-8e6e-a28f2005cc3b'), editor_id=UUID('f3cb5793-706c-4e58-a3de-2742fb06ab7a')...ed_place_id=UUID('da55f1f4-3d80-43b1-9e31-903f83ddf6eb'), unused_place_id=UUID('a1c81bc5-e0a0-4b50-8e83-2a5820e61685'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x250713b5940>
+
+    def test_create_custom_place_limit(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        for index in range(300):
+            db_conn.execute(
+                "INSERT INTO places (id, trip_id, origin, name, lat, lon) "
+                "VALUES (%s, %s, 'custom', %s, %s, %s)",
+                (uuid4(), seed.trip_id, f"Место {index}", 41.9, 12.5),
+            )
+        resp = client.post(
+            f"/api/v1/trips/{seed.trip_id}/places",
+            json={"name": "Ещё место", "lat": 41.9, "lon": 12.5},
+            cookies=auth_cookies(seed.owner_token, seed.owner_csrf),
+            headers=csrf_headers(seed.owner_csrf),
+        )
+>       assert resp.status_code == 409
+E       assert 501 == 409
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\map_places\test_map_places_api.py:126: AssertionError
+__________________________ test_delete_place_in_use ___________________________
+
+client = <starlette.testclient.TestClient object at 0x000002507136E8D0>
+seed = SeedData(owner_id=UUID('fa9b182c-90cd-47e1-9fc0-c81947b03586'), editor_id=UUID('14c64402-5ecb-4632-8ae4-858715aa4861')...ed_place_id=UUID('763a990a-1de8-4066-9675-c85e680c711f'), unused_place_id=UUID('c58efa63-fae1-42be-8b7c-091e1661d055'))
+
+    def test_delete_place_in_use(client: TestClient, seed: SeedData) -> None:
+        resp = client.delete(
+            f"/api/v1/trips/{seed.trip_id}/places/{seed.used_place_id}",
+            cookies=auth_cookies(seed.owner_token, seed.owner_csrf),
+            headers=csrf_headers(seed.owner_csrf),
+        )
+>       assert resp.status_code == 409
+E       assert 501 == 409
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\map_places\test_map_places_api.py:136: AssertionError
+__________________________ test_delete_unused_place ___________________________
+
+client = <starlette.testclient.TestClient object at 0x000002507133C8F0>
+seed = SeedData(owner_id=UUID('80bb7fd5-8a46-41f1-ad39-a60383420d6b'), editor_id=UUID('bf9bc94e-9ee9-4bbf-a5c1-10fd8e6209fd')...ed_place_id=UUID('d1cdd692-47f9-4050-b394-3db1b16f16c5'), unused_place_id=UUID('52c22257-b6d2-4cd6-9ea9-1db11a90c1cd'))
+db_conn = <psycopg.Connection [IDLE] (host=localhost user=postgres database=tripflow_test) at 0x2507133df70>
+
+    def test_delete_unused_place(
+        client: TestClient, seed: SeedData, db_conn: Connection[Any]
+    ) -> None:
+        resp = client.delete(
+            f"/api/v1/trips/{seed.trip_id}/places/{seed.unused_place_id}",
+            cookies=auth_cookies(seed.owner_token, seed.owner_csrf),
+            headers=csrf_headers(seed.owner_csrf),
+        )
+>       assert resp.status_code == 204, resp.text
+E       AssertionError: {"error":"NOT_IMPLEMENTED","message":"Модуль карты и мест ещё не реализован","requestId":"a94193d7-4526-4170-b152-2b873b15e43e"}
+E       assert 501 == 204
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\map_places\test_map_places_api.py:148: AssertionError
+_________________________ test_delete_place_not_found _________________________
+
+client = <starlette.testclient.TestClient object at 0x00000250711F1BE0>
+seed = SeedData(owner_id=UUID('6b14a3bd-698c-4c79-a434-c23d13de63b7'), editor_id=UUID('d9048f59-e0dd-47df-a7b3-c2c72abd4fee')...ed_place_id=UUID('b0c63bd4-8f07-4765-a9da-5e1ac46c8847'), unused_place_id=UUID('84b57529-167f-4ecc-b044-059c22248174'))
+
+    def test_delete_place_not_found(client: TestClient, seed: SeedData) -> None:
+        resp = client.delete(
+            f"/api/v1/trips/{seed.trip_id}/places/{uuid4()}",
+            cookies=auth_cookies(seed.owner_token, seed.owner_csrf),
+            headers=csrf_headers(seed.owner_csrf),
+        )
+>       assert resp.status_code == 404
+E       assert 501 == 404
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\map_places\test_map_places_api.py:161: AssertionError
+_____________________ test_editor_can_create_custom_place _____________________
+
+client = <starlette.testclient.TestClient object at 0x000002507128D070>
+seed = SeedData(owner_id=UUID('77fe05a9-bcce-431b-a180-369ebcfc1518'), editor_id=UUID('029c8761-53b2-442e-943a-1c43a33e1734')...ed_place_id=UUID('db4292e7-a2c7-4d69-995c-85474f27094d'), unused_place_id=UUID('c8c6f302-4e7f-4091-b044-ab08a1734855'))
+
+    def test_editor_can_create_custom_place(client: TestClient, seed: SeedData) -> None:
+        resp = client.post(
+            f"/api/v1/trips/{seed.trip_id}/places",
+            json={"name": "Кафе", "lat": 41.9, "lon": 12.5},
+            cookies=auth_cookies(seed.editor_token, seed.editor_csrf),
+            headers=csrf_headers(seed.editor_csrf),
+        )
+>       assert resp.status_code == 201, resp.text
+E       AssertionError: {"error":"NOT_IMPLEMENTED","message":"Модуль карты и мест ещё не реализован","requestId":"63b24519-149b-4c28-9f4b-e628c1157bc7"}
+E       assert 501 == 201
+E        +  where 501 = <Response [501 Not Implemented]>.status_code
+
+tests\api\map_places\test_map_places_api.py:171: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  d:\Git\aidev-vovchekkk\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/api/map_places/test_map_places_api.py: 17 warnings
+  d:\Git\aidev-vovchekkk\.venv\Lib\site-packages\starlette\testclient.py:518: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/unit/map_places/test_places_validators.py::test_parse_bbox_valid
+FAILED tests/unit/map_places/test_places_validators.py::test_parse_bbox_invalid[1,2,3]
+FAILED tests/unit/map_places/test_places_validators.py::test_parse_bbox_invalid[a,b,c,d]
+FAILED tests/unit/map_places/test_places_validators.py::test_parse_bbox_invalid[12,41,12,41]
+FAILED tests/unit/map_places/test_places_validators.py::test_parse_bbox_invalid[200,0,1,1]
+FAILED tests/unit/map_places/test_places_validators.py::test_parse_bbox_invalid[12,41,12,95]
+FAILED tests/unit/map_places/test_places_validators.py::test_parse_bbox_invalid[]
+FAILED tests/unit/map_places/test_places_validators.py::test_parse_bbox_invalid[1,2,3,4,5]
+FAILED tests/unit/map_places/test_places_validators.py::test_is_outside_city
+FAILED tests/unit/map_places/test_places_validators.py::test_check_custom_limit_ok[0]
+FAILED tests/unit/map_places/test_places_validators.py::test_check_custom_limit_ok[100]
+FAILED tests/unit/map_places/test_places_validators.py::test_check_custom_limit_ok[299]
+FAILED tests/unit/map_places/test_places_validators.py::test_check_custom_limit_exceeded
+FAILED tests/unit/map_places/test_places_validators.py::test_search_pois_calls_overpass_outside_tx
+FAILED tests/api/map_places/test_map_places_api.py::test_search_pois_success
+FAILED tests/api/map_places/test_map_places_api.py::test_search_pois_invalid_bbox
+FAILED tests/api/map_places/test_map_places_api.py::test_search_pois_rate_limit
+FAILED tests/api/map_places/test_map_places_api.py::test_search_pois_overpass_unavailable
+FAILED tests/api/map_places/test_map_places_api.py::test_list_places_is_used
+FAILED tests/api/map_places/test_map_places_api.py::test_create_custom_place
+FAILED tests/api/map_places/test_map_places_api.py::test_create_custom_place_invalid_coords
+FAILED tests/api/map_places/test_map_places_api.py::test_create_custom_place_name_too_long
+FAILED tests/api/map_places/test_map_places_api.py::test_create_custom_place_limit
+FAILED tests/api/map_places/test_map_places_api.py::test_delete_place_in_use
+FAILED tests/api/map_places/test_map_places_api.py::test_delete_unused_place
+FAILED tests/api/map_places/test_map_places_api.py::test_delete_place_not_found
+FAILED tests/api/map_places/test_map_places_api.py::test_editor_can_create_custom_place
+27 failed, 3 passed, 18 warnings in 4.88s

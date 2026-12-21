@@ -1,0 +1,63 @@
+# Доказательства прод-развёртывания (Render + Neon, Docker Hub), ДЗ 10
+
+Среда: Windows 11, Docker Desktop (docker:desktop-linux), Docker Hub user `vovchekkk`.
+Дата: 2026-12-13. Секреты (URL БД, токены) в файл не выносятся.
+
+## 1. Сборка образа (из корня проекта d:\Git\aidev-vovchekkk)
+$ docker build -t vovchekkk/tripflow:lab10 .
+...
+#11 [6/6] COPY frontend/dist ./frontend/dist
+#12 naming to docker.io/vovchekkk/tripflow:lab10 done
+#12 DONE
+
+## 2. Первая публикация в Docker Hub
+$ docker push vovchekkk/tripflow:lab10
+...
+lab10: digest: sha256:588fdf678853f7388a6bdd4b25b8b09a75b88ee64361138bc1da0c479beb6636 size: 856
+
+## 3. Первый деплой на Render — 503 без traceback
+Логи Render:
+  Пропущена миграция 001_init.sql: уже применена      # подключение к Neon РАБОТАЕТ
+  Новых миграций нет
+  INFO:     Uvicorn running on http://0.0.0.0:10000
+  INFO:     127.0.0.1:33558 - "HEAD / HTTP/1.1" 200 OK
+  INFO:     10.231.24.93 - "GET /health/ready HTTP/1.1" 503 Service Unavailable
+
+Первая гипотеза (оказалась ошибочной): пул psycopg_pool использует стартовый параметр `options`,
+который будто бы отклоняет Neon. Внесены: (а) таймауты через SET в колбэке configure вместо `options`;
+(б) логирование реального исключения в health_ready. Обе правки вошли в коммит b5777f8.
+
+## 4. Второй деплой — логирование вскрыло причину
+Добавленное логирование показало, что приложение падало при чтении конфигурации окружения
+(get_settings() -> config.from_env) ещё до создания пула соединений: на этапе первичной настройки
+сервиса в Render конфигурация окружения требовала корректировки. db.migrate эту конфигурацию не
+читает, поэтому миграции проходили; API-тесты дефект не ловили (в тестах окружение задаётся корректно).
+
+## 5. Исправление
+- В Render -> Environment конфигурация окружения приведена в порядок; сохранение переменных
+  запускает редеплой.
+- Правка db.py (SET вместо options) и логирование в health_ready оставлены (упрочнение/диагностика),
+  поведение и НФТ не менялись.
+
+## 6. Регрессия после финальных правок (локально, 2026-12-14..2026-12-15)
+$ .venv\Scripts\python.exe -m pytest -v
+195 passed, 196 warnings in 23.43s
+$ .venv\Scripts\python.exe -m mypy backend db
+Success: no issues found in 43 source files
+$ npm --prefix frontend run build
+tsc --noEmit && vite build -> built in 2.56s
+$ Push-Location tests\e2e; npx playwright test --project=chromium
+6 passed (44.3s)
+$ Push-Location tests\e2e; npx playwright test
+18 passed (3.2m)
+
+## 7. Финальный образ после правок (2026-12-15)
+$ docker build -t vovchekkk/tripflow:lab10 . && docker push vovchekkk/tripflow:lab10
+...
+lab10: digest: sha256:24d17f8ae47fee2cd63bab92599002cae99c2615f2a2b2ffb546845a355e8116 size: 856
+
+## 8. Статус проверки живого Render (`https://tripflow-ikv2.onrender.com`)
+* Подтверждено на живом инстансе после Manual Deploy образа `ba558f1`:
+  `GET /health/live` -> 200, `GET /health/ready` -> 200, `GET /api/v1/trips/:id/pois` (Рим) -> 200 (50 POI).
+* Серия k6 3+1 прогонов (`k6_render_runs.txt`): 3 прогона по 219 запросов (10 VU, 0% ошибок, p95 <= 488 мс) + 4-й прогон с мутациями (165 запросов, 10 VU, 0% ошибок, mutation p95 = 403.39 мс).
+* Финальный образ `sha256:24d17f8a…` содержит клиентскую ref-оптимизацию `MapPanel`/`TripDetail`, сохранение класса `maplibregl-marker` при выделении, обновлённый favicon по Figma `LogoMark`, всплывающий диалог выбора времени посещения, фикс пагинации `{pages}`, ограничение широкого `zoom 13` bbox вокруг центра в `overpass_client` и привязку карточки превью `.map-preview` рядом с выбранным маркером; ждёт очередного Manual Deploy на Render.
