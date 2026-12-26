@@ -177,3 +177,174 @@ test('E2E-SCH-MAP-01: каталог мест, расписание дня и к
   await page.getByRole('button', { name: 'Открыть расписание' }).click();
   await expect(page.getByText('1 / 100 активностей')).toBeVisible();
 });
+
+test('E2E-MAP-02: поиск сохранённых мест по названию, пустой результат, очистка и добавление в день', async ({
+  page,
+}) => {
+  const login = uniqueLogin('searcher');
+  await mockGeo(page);
+  await register(page, login, uniqueEmail(login));
+  await expect(page.getByText(login)).toBeVisible();
+
+  await createTrip(page, `Рим ${uniqueSuffix()}`);
+  await expect(page.getByText('На этот день ещё ничего не запланировано')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Каталог' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Каталог мест' });
+  await expect(drawer).toBeVisible();
+
+  await drawer.getByRole('button', { name: 'Сохранить пользовательское место' }).click();
+  await drawer.getByLabel('Название места').fill('Колизей');
+  await drawer.getByLabel('Широта').fill('41.8902');
+  await drawer.getByLabel('Долгота').fill('12.4922');
+  await drawer.getByRole('button', { name: 'Сохранить место' }).click();
+  await expect(drawer.getByText('Колизей')).toBeVisible();
+
+  await drawer.getByRole('button', { name: 'Сохранить пользовательское место' }).click();
+  await drawer.getByLabel('Название места').fill('Отель Artemis');
+  await drawer.getByLabel('Широта').fill('41.9012');
+  await drawer.getByLabel('Долгота').fill('12.4956');
+  await drawer.getByRole('button', { name: 'Сохранить место' }).click();
+  await expect(drawer.getByText('Отель Artemis')).toBeVisible();
+
+  const searchInput = drawer.getByLabel('Поиск среди сохранённых мест');
+  await searchInput.fill('артемис');
+  await expect(drawer.getByText('Отель Artemis')).toBeVisible();
+  await expect(drawer.getByText('Колизей')).toHaveCount(0);
+
+  await drawer.getByRole('button', { name: '+ В день' }).click();
+  await expect(page.getByText('1 / 100 активностей')).toBeVisible();
+
+  await searchInput.fill('Несуществующее место');
+  await expect(drawer.getByText('По запросу ничего не найдено')).toBeVisible();
+  await expect(drawer.getByText('В поездке пока нет сохранённых мест')).toHaveCount(0);
+  await expect(drawer.getByRole('button', { name: 'Сохранить пользовательское место' })).toBeVisible();
+
+  await drawer.getByRole('button', { name: 'Очистить поиск' }).last().click();
+  await expect(drawer.getByText('Колизей')).toBeVisible();
+  await expect(drawer.getByText('Отель Artemis')).toBeVisible();
+
+  await drawer.locator('.listrow', { hasText: 'Колизей' }).getByRole('button', { name: 'Удалить' }).click();
+  await expect(drawer.locator('.listrow', { hasText: 'Колизей' })).toHaveCount(0);
+  await expect(drawer.getByText('Сохранённые места · 1')).toBeVisible();
+});
+
+test('E2E-MAP-03: ошибка поиска сохранённых мест, гонка запросов, клавиатура и 360 CSS px', async ({
+  page,
+}) => {
+  const login = uniqueLogin('search_edge');
+  await mockGeo(page);
+  await register(page, login, uniqueEmail(login));
+  await expect(page.getByText(login)).toBeVisible();
+
+  await createTrip(page, `Рим ${uniqueSuffix()}`);
+  await expect(page.getByText('На этот день ещё ничего не запланировано')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Каталог' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Каталог мест' });
+  await expect(drawer).toBeVisible();
+
+  await drawer.getByRole('button', { name: 'Сохранить пользовательское место' }).click();
+  await drawer.getByLabel('Название места').fill('Колизей');
+  await drawer.getByLabel('Широта').fill('41.8902');
+  await drawer.getByLabel('Долгота').fill('12.4922');
+  await drawer.getByRole('button', { name: 'Сохранить место' }).click();
+  await expect(drawer.getByText('Колизей')).toBeVisible();
+
+  await drawer.getByRole('button', { name: 'Сохранить пользовательское место' }).click();
+  await drawer.getByLabel('Название места').fill('Фонтан Треви');
+  await drawer.getByLabel('Широта').fill('41.9009');
+  await drawer.getByLabel('Долгота').fill('12.4833');
+  await drawer.getByRole('button', { name: 'Сохранить место' }).click();
+  await expect(drawer.getByText('Фонтан Треви')).toBeVisible();
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  const noHorizontalScroll = await page.evaluate(
+    () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+  );
+  expect(noHorizontalScroll).toBe(true);
+
+  const searchInput = drawer.getByLabel('Поиск среди сохранённых мест');
+  await expect(searchInput).toBeVisible();
+
+  const wrapperHeight = await searchInput.evaluate((el) => {
+    const target = el.closest('.input') ?? el;
+    return target.getBoundingClientRect().height;
+  });
+  expect(wrapperHeight).toBeGreaterThanOrEqual(44);
+
+  const borderBefore = await searchInput.evaluate((el) => {
+    const target = (el.closest('.input') as HTMLElement | null) ?? (el as HTMLElement);
+    return {
+      targetBorder: getComputedStyle(target).borderTopColor,
+      elBorder: getComputedStyle(el).borderTopColor,
+    };
+  });
+
+  await drawer.getByRole('tab', { name: 'Сохранённые' }).focus();
+  let focusedSearchInput = false;
+  for (let i = 0; i < 6; i += 1) {
+    await page.keyboard.press('Tab');
+    focusedSearchInput = await searchInput.evaluate((el) => document.activeElement === el);
+    if (focusedSearchInput) {
+      break;
+    }
+  }
+  expect(focusedSearchInput).toBe(true);
+
+  const borderAfter = await searchInput.evaluate((el) => {
+    const target = (el.closest('.input') as HTMLElement | null) ?? (el as HTMLElement);
+    return {
+      targetBorder: getComputedStyle(target).borderTopColor,
+      elBorder: getComputedStyle(el).borderTopColor,
+    };
+  });
+  expect(
+    borderAfter.targetBorder !== borderBefore.targetBorder ||
+      borderAfter.elBorder !== borderBefore.elBorder,
+  ).toBe(true);
+
+  const racePattern = '**/api/v1/trips/*/places?*q=*';
+  await page.route(racePattern, async (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get('q') === 'Колизей') {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    }
+    await route.continue();
+  });
+
+  await searchInput.fill('Колизей');
+  await page.waitForTimeout(350);
+  await searchInput.fill('Фонтан');
+
+  await expect(drawer.getByText('Фонтан Треви')).toBeVisible();
+  await expect(drawer.getByText('Колизей')).toHaveCount(0);
+  await page.waitForTimeout(800);
+  await expect(drawer.getByText('Колизей')).toHaveCount(0);
+  await expect(drawer.getByText('Фонтан Треви')).toBeVisible();
+  await page.unroute(racePattern);
+
+  const errorPattern = '**/api/v1/trips/*/places?*q=*';
+  await page.route(errorPattern, (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get('q') === 'Ошибка') {
+      return route.abort('failed');
+    }
+    return route.continue();
+  });
+
+  await searchInput.fill('Ошибка');
+  await expect(drawer.getByRole('button', { name: 'Повторить попытку' })).toBeVisible();
+  await expect(drawer.getByText('По запросу ничего не найдено')).toHaveCount(0);
+  await page.unroute(errorPattern);
+
+  await drawer.getByRole('button', { name: 'Повторить попытку' }).click();
+  await expect(drawer.getByText('По запросу ничего не найдено')).toBeVisible();
+
+  const clearButton = drawer.getByRole('button', { name: 'Очистить поиск' }).last();
+  await clearButton.focus();
+  await page.keyboard.press('Enter');
+  await expect(searchInput).toHaveValue('');
+  await expect(drawer.getByText('Колизей')).toBeVisible();
+  await expect(drawer.getByText('Фонтан Треви')).toBeVisible();
+});
