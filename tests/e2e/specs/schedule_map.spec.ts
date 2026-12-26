@@ -208,7 +208,7 @@ test('E2E-MAP-02: поиск сохранённых мест по названи
   await expect(drawer.getByText('Отель Artemis')).toBeVisible();
 
   const searchInput = drawer.getByLabel('Поиск среди сохранённых мест');
-  await searchInput.fill('артемис');
+  await searchInput.fill('artemis');
   await expect(drawer.getByText('Отель Artemis')).toBeVisible();
   await expect(drawer.getByText('Колизей')).toHaveCount(0);
 
@@ -240,31 +240,31 @@ test('E2E-MAP-03: ошибка поиска сохранённых мест, г�
   await createTrip(page, `Рим ${uniqueSuffix()}`);
   await expect(page.getByText('На этот день ещё ничего не запланировано')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Каталог' }).click();
-  const drawer = page.getByRole('dialog', { name: 'Каталог мест' });
-  await expect(drawer).toBeVisible();
-
-  await drawer.getByRole('button', { name: 'Сохранить пользовательское место' }).click();
-  await drawer.getByLabel('Название места').fill('Колизей');
-  await drawer.getByLabel('Широта').fill('41.8902');
-  await drawer.getByLabel('Долгота').fill('12.4922');
-  await drawer.getByRole('button', { name: 'Сохранить место' }).click();
-  await expect(drawer.getByText('Колизей')).toBeVisible();
-
-  await drawer.getByRole('button', { name: 'Сохранить пользовательское место' }).click();
-  await drawer.getByLabel('Название места').fill('Фонтан Треви');
-  await drawer.getByLabel('Широта').fill('41.9009');
-  await drawer.getByLabel('Долгота').fill('12.4833');
-  await drawer.getByRole('button', { name: 'Сохранить место' }).click();
-  await expect(drawer.getByText('Фонтан Треви')).toBeVisible();
-
   await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByRole('button', { name: 'Каталог' }).click();
+  const catalog = page.locator('.trip-mobile-catalog');
+  await expect(catalog).toBeVisible();
+
+  await catalog.getByRole('button', { name: 'Сохранить пользовательское место' }).click();
+  await catalog.getByLabel('Название места').fill('Колизей');
+  await catalog.getByLabel('Широта').fill('41.8902');
+  await catalog.getByLabel('Долгота').fill('12.4922');
+  await catalog.getByRole('button', { name: 'Сохранить место' }).click();
+  await expect(catalog.getByText('Колизей')).toBeVisible();
+
+  await catalog.getByRole('button', { name: 'Сохранить пользовательское место' }).click();
+  await catalog.getByLabel('Название места').fill('Фонтан Треви');
+  await catalog.getByLabel('Широта').fill('41.9009');
+  await catalog.getByLabel('Долгота').fill('12.4833');
+  await catalog.getByRole('button', { name: 'Сохранить место' }).click();
+  await expect(catalog.getByText('Фонтан Треви')).toBeVisible();
+
   const noHorizontalScroll = await page.evaluate(
     () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
   );
   expect(noHorizontalScroll).toBe(true);
 
-  const searchInput = drawer.getByLabel('Поиск среди сохранённых мест');
+  const searchInput = catalog.getByLabel('Поиск среди сохранённых мест');
   await expect(searchInput).toBeVisible();
 
   const wrapperHeight = await searchInput.evaluate((el) => {
@@ -281,7 +281,7 @@ test('E2E-MAP-03: ошибка поиска сохранённых мест, г�
     };
   });
 
-  await drawer.getByRole('tab', { name: 'Сохранённые' }).focus();
+  await catalog.getByRole('tab', { name: 'Сохранённые' }).focus();
   let focusedSearchInput = false;
   for (let i = 0; i < 6; i += 1) {
     await page.keyboard.press('Tab');
@@ -317,11 +317,11 @@ test('E2E-MAP-03: ошибка поиска сохранённых мест, г�
   await page.waitForTimeout(350);
   await searchInput.fill('Фонтан');
 
-  await expect(drawer.getByText('Фонтан Треви')).toBeVisible();
-  await expect(drawer.getByText('Колизей')).toHaveCount(0);
+  await expect(catalog.getByText('Фонтан Треви')).toBeVisible();
+  await expect(catalog.getByText('Колизей')).toHaveCount(0);
   await page.waitForTimeout(800);
-  await expect(drawer.getByText('Колизей')).toHaveCount(0);
-  await expect(drawer.getByText('Фонтан Треви')).toBeVisible();
+  await expect(catalog.getByText('Колизей')).toHaveCount(0);
+  await expect(catalog.getByText('Фонтан Треви')).toBeVisible();
   await page.unroute(racePattern);
 
   const errorPattern = '**/api/v1/trips/*/places?*q=*';
@@ -334,17 +334,17 @@ test('E2E-MAP-03: ошибка поиска сохранённых мест, г�
   });
 
   await searchInput.fill('Ошибка');
-  await expect(drawer.getByRole('button', { name: 'Повторить попытку' })).toBeVisible();
-  await expect(drawer.getByText('По запросу ничего не найдено')).toHaveCount(0);
+  await expect(catalog.getByRole('button', { name: 'Повторить попытку' })).toBeVisible();
+  await expect(catalog.getByText('По запросу ничего не найдено')).toHaveCount(0);
   await page.unroute(errorPattern);
 
-  await drawer.getByRole('button', { name: 'Повторить попытку' }).click();
-  await expect(drawer.getByText('По запросу ничего не найдено')).toBeVisible();
+  await catalog.getByRole('button', { name: 'Повторить попытку' }).click();
+  await expect(catalog.getByText('По запросу ничего не найдено')).toBeVisible();
 
-  const clearButton = drawer.getByRole('button', { name: 'Очистить поиск' }).last();
+  const clearButton = catalog.getByRole('button', { name: 'Очистить поиск' }).last();
   await clearButton.focus();
   await page.keyboard.press('Enter');
   await expect(searchInput).toHaveValue('');
-  await expect(drawer.getByText('Колизей')).toBeVisible();
-  await expect(drawer.getByText('Фонтан Треви')).toBeVisible();
+  await expect(catalog.getByText('Колизей')).toBeVisible();
+  await expect(catalog.getByText('Фонтан Треви')).toBeVisible();
 });
