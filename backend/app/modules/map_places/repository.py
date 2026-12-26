@@ -58,12 +58,21 @@ def count_custom_places(conn: Connection[Any], trip_id: UUID) -> int:
     return 0 if row is None else int(row[0])
 
 
-def list_places(conn: Connection[Any], trip_id: UUID) -> list[PlaceRow]:
+def _search_pattern(query: str) -> str:
+    escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+def list_places(
+    conn: Connection[Any], trip_id: UUID, *, query: str = ""
+) -> list[PlaceRow]:
     rows = conn.execute(
         "SELECT p.id, p.origin, p.name, p.lat, p.lon, p.address, p.is_outside_city, "
         "EXISTS(SELECT 1 FROM activities a WHERE a.place_id = p.id) AS is_used "
-        "FROM places p WHERE p.trip_id = %s ORDER BY p.created_at ASC",
-        (trip_id,),
+        "FROM places p "
+        "WHERE p.trip_id = %s AND (%s = '' OR p.name ILIKE %s ESCAPE '\\') "
+        "ORDER BY p.created_at ASC",
+        (trip_id, query, _search_pattern(query)),
     ).fetchall()
     return [_place_row(row) for row in rows]
 

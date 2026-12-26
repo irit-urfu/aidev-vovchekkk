@@ -56,10 +56,11 @@ def search_pois(
 @router.get("/trips/{trip_id}/places")
 def list_places(
     trip_id: UUID,
+    q: str | None = Query(default=None),
     member: TripMemberContext = Depends(require_trip_member()),
 ) -> dict[str, Any]:
     del trip_id
-    return _dump(service.list_places(member))
+    return _dump(service.list_places(member, q))
 
 
 @router.post("/trips/{trip_id}/places", status_code=201)

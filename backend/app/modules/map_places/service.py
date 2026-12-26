@@ -24,6 +24,7 @@ from backend.app.shared.poi_token import sign_poi_token
 _TRIP_NOT_FOUND_MESSAGE = "Поездка не найдена"
 _PLACE_NOT_FOUND_MESSAGE = "Место не найдено"
 _PLACE_IN_USE_MESSAGE = "Место используется в расписании. Сначала удалите связанные активности"
+_SEARCH_QUERY_MESSAGE = "Запрос поиска должен содержать не более 100 символов"
 
 
 def _place_item(row: repository.PlaceRow) -> PlaceItem:
@@ -76,10 +77,18 @@ def search_pois(
     return PoiSearchResponse(items=items)
 
 
-def list_places(member: TripMemberContext) -> PlacesResponse:
-    """Каталог мест поездки с признаком использования (ФТ-38)."""
+def list_places(member: TripMemberContext, query: str | None = None) -> PlacesResponse:
+    """Каталог мест поездки с поиском по названию (ФТ-38, Л12-ФТ-1..Л12-ФТ-4)."""
+    normalized_query = "" if query is None else query.strip()
+    if len(normalized_query) > 100:
+        raise AppError(
+            400,
+            "VALIDATION_FAILED",
+            _SEARCH_QUERY_MESSAGE,
+            {"fields": [{"field": "q", "message": _SEARCH_QUERY_MESSAGE}]},
+        )
     with with_tx() as conn:
-        rows = repository.list_places(conn, member.trip_id)
+        rows = repository.list_places(conn, member.trip_id, query=normalized_query)
     return PlacesResponse(items=[_place_item(row) for row in rows])
 
 
