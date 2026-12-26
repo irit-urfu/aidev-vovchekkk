@@ -118,9 +118,18 @@ export function PlacesPanel(props: {
   );
 
   useEffect(() => {
+    setSavedQuery('');
+    setCustomTotal(0);
+    setPlaceLimitReached(false);
+    setSavedLoadError(null);
+  }, [tripId]);
+
+  useEffect(() => {
     const trimmed = savedQuery.trim();
     latestSavedRequest.current += 1;
     if (trimmed === '') {
+      setSavedLoadError(null);
+      setPlaces((prev) => (prev !== null && prev.length === 0 ? null : prev));
       void load('');
       return;
     }
