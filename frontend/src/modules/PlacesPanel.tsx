@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { api } from '../shared/api';
 import { t } from '../shared/i18n';
@@ -8,12 +8,14 @@ import {
   ErrorDialog,
   IconButton,
   PanelEmptyState,
+  Spinner,
   TextField,
   notify,
   toUiError,
 } from '../shared/ui';
 import type { UiError } from '../shared/ui';
 import {
+  IconAlertCircle,
   IconArrowLeft,
   IconClock,
   IconInfo,
@@ -54,7 +56,10 @@ export function PlacesPanel(props: {
     asDrawer = true,
   } = props;
   const [tab, setTab] = useState<Tab>('saved');
-  const [places, setPlaces] = useState<PlaceItem[]>([]);
+  const [places, setPlaces] = useState<PlaceItem[] | null>(null);
+  const [savedQuery, setSavedQuery] = useState('');
+  const [savedLoadError, setSavedLoadError] = useState<UiError | null>(null);
+  const [customTotal, setCustomTotal] = useState(0);
   const [pois, setPois] = useState<PoiItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [customOpen, setCustomOpen] = useState(false);
@@ -70,6 +75,7 @@ export function PlacesPanel(props: {
   const [occWarning, setOccWarning] = useState(false);
   const [coordError, setCoordError] = useState<string | null>(null);
   const [error, setError] = useState<UiError | null>(null);
+  const latestSavedRequest = useRef(0);
 
   useEffect(() => {
     if (poiRateSeconds <= 0) {
@@ -85,20 +91,52 @@ export function PlacesPanel(props: {
     return () => window.clearTimeout(timer);
   }, [poiRateSeconds]);
 
-  const load = useCallback(async (): Promise<void> => {
-    try {
-      const result = await api.places(tripId);
-      setPlaces(result.items);
-      const customTotal = result.items.filter((item) => item.origin === 'custom').length;
-      setPlaceLimitReached(customTotal >= 300);
-    } catch (caught) {
-      setError(toUiError(caught));
-    }
+  const load = useCallback(
+    async (targetQuery = savedQuery.trim()): Promise<void> => {
+      const requestId = ++latestSavedRequest.current;
+      setSavedLoadError(null);
+      try {
+        const result = await api.places(tripId, targetQuery);
+        if (requestId !== latestSavedRequest.current) {
+          return;
+        }
+        setPlaces(result.items);
+        if (targetQuery === '') {
+          const totalCustom = result.items.filter((item) => item.origin === 'custom').length;
+          setCustomTotal(totalCustom);
+          setPlaceLimitReached(totalCustom >= 300);
+        }
+      } catch (caught) {
+        if (requestId !== latestSavedRequest.current) {
+          return;
+        }
+        setSavedLoadError(toUiError(caught));
+        setPlaces([]);
+      }
+    },
+    [tripId, savedQuery],
+  );
+
+  useEffect(() => {
+    setSavedQuery('');
+    setCustomTotal(0);
+    setPlaceLimitReached(false);
+    setSavedLoadError(null);
   }, [tripId]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    const trimmed = savedQuery.trim();
+    latestSavedRequest.current += 1;
+    if (trimmed === '') {
+      setSavedLoadError(null);
+      setPlaces((prev) => (prev !== null && prev.length === 0 ? null : prev));
+      void load('');
+      return;
+    }
+    setPlaces(null);
+    const handle = window.setTimeout(() => void load(trimmed), 300);
+    return () => window.clearTimeout(handle);
+  }, [load, savedQuery]);
 
   const run = async (action: () => Promise<unknown>, toast?: string): Promise<void> => {
     setPending(true);
@@ -214,6 +252,13 @@ export function PlacesPanel(props: {
     setCoordError(null);
     await run(async () => {
       await api.createPlace(tripId, name.trim(), latitude, longitude);
+      setCustomTotal((prev) => {
+        const next = prev + 1;
+        if (next >= 300) {
+          setPlaceLimitReached(true);
+        }
+        return next;
+      });
       setName('');
       setLat('');
       setLon('');
@@ -235,11 +280,9 @@ export function PlacesPanel(props: {
     );
   }, [pois, searchQuery]);
 
-  const customCount = useMemo(
-    () => places.filter((item) => item.origin === 'custom').length,
-    [places],
-  );
+  const customCount = customTotal;
   const limitActive = placeLimitReached || customCount >= 300;
+  const normalizedSavedQuery = savedQuery.trim();
 
   const content = (
     <div className={asDrawer ? 'drawer' : 'stack'} role={asDrawer ? 'dialog' : undefined} aria-label={t('catalogTitle')}>
@@ -296,27 +339,77 @@ export function PlacesPanel(props: {
 
       {tab === 'saved' ? (
         <>
+          <TextField
+            label={t('savedPlacesSearchLabel')}
+            value={savedQuery}
+            onChange={setSavedQuery}
+            placeholder={t('savedPlacesSearchPlaceholder')}
+            icon={<IconSearch size={16} />}
+            action={
+              savedQuery !== '' ? (
+                <button
+                  type="button"
+                  className="input__action"
+                  aria-label={t('clearTripSearch')}
+                  onClick={() => setSavedQuery('')}
+                >
+                  <IconX size={16} />
+                </button>
+              ) : undefined
+            }
+          />
+
           {occWarning ? <AlertBanner tone="warning">{t('occConflict')}</AlertBanner> : null}
           {placeInUseError ? <AlertBanner tone="error">{t('placeInUseBanner')}</AlertBanner> : null}
           {limitActive ? <AlertBanner tone="warning">{t('placeLimitBanner')}</AlertBanner> : null}
 
-          {places.length === 0 ? (
+          {places === null ? (
+            <div className="center" style={{ padding: '24px 0' }}>
+              <Spinner />
+            </div>
+          ) : savedLoadError !== null ? (
             <PanelEmptyState
               compact
-              icon={<IconMapPin size={28} />}
-              title={t('emptyPlacesTitle')}
-              body={t('emptyPlacesBody')}
+              icon={<IconAlertCircle size={28} />}
+              title={t('savedPlacesErrorTitle')}
+              body={savedLoadError.message || t('savedPlacesErrorBody')}
               action={
-                <Button onClick={() => setTab('search')}>
-                  <IconSearch size={16} />
-                  <span>{t('findOnMap')}</span>
+                <Button onClick={() => void load(normalizedSavedQuery)}>
+                  {t('retry')}
                 </Button>
               }
             />
+          ) : places.length === 0 ? (
+            normalizedSavedQuery !== '' ? (
+              <PanelEmptyState
+                compact
+                icon={<IconSearch size={28} />}
+                title={t('emptyTripSearchTitle')}
+                body={t('emptySavedPlacesSearchBody')}
+                action={
+                  <Button variant="outline" onClick={() => setSavedQuery('')}>
+                    {t('clearTripSearch')}
+                  </Button>
+                }
+              />
+            ) : (
+              <PanelEmptyState
+                compact
+                icon={<IconMapPin size={28} />}
+                title={t('emptyPlacesTitle')}
+                body={t('emptyPlacesBody')}
+                action={
+                  <Button onClick={() => setTab('search')}>
+                    <IconSearch size={16} />
+                    <span>{t('findOnMap')}</span>
+                  </Button>
+                }
+              />
+            )
           ) : (
             <>
               <span style={{ fontSize: 14, lineHeight: '20px', fontWeight: 500 }}>
-                {t('savedPlaces')} · {places.length}
+                {normalizedSavedQuery !== '' ? t('foundPlacesCount') : t('savedPlaces')} · {places.length}
               </span>
 
               <div className="stack" style={{ gap: 12 }}>
@@ -351,7 +444,18 @@ export function PlacesPanel(props: {
                           setPlaceInUseError(true);
                           return;
                         }
-                        void run(() => api.deletePlace(tripId, place.id), t('toastPlaceDeleted'));
+                        void run(async () => {
+                          await api.deletePlace(tripId, place.id);
+                          if (place.origin === 'custom') {
+                            setCustomTotal((prev) => {
+                              const next = Math.max(0, prev - 1);
+                              if (next < 300) {
+                                setPlaceLimitReached(false);
+                              }
+                              return next;
+                            });
+                          }
+                        }, t('toastPlaceDeleted'));
                       }}
                     >
                       <IconTrash size={16} />

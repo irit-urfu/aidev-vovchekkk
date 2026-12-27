@@ -160,7 +160,17 @@ export const api = {
   revokeInvite: (inviteId: string) =>
     apiRequest<unknown>('POST', `/invites/${inviteId}/revoke`),
 
-  places: (tripId: string) => apiRequest<{ items: PlaceItem[] }>('GET', `/trips/${tripId}/places`),
+  places: (tripId: string, q = '') => {
+    const params = new URLSearchParams();
+    if (q.trim() !== '') {
+      params.set('q', q.trim());
+    }
+    const suffix = params.toString();
+    return apiRequest<{ items: PlaceItem[] }>(
+      'GET',
+      `/trips/${tripId}/places${suffix === '' ? '' : `?${suffix}`}`,
+    );
+  },
   createPlace: (tripId: string, name: string, lat: number, lon: number) =>
     apiRequest<PlaceItem>('POST', `/trips/${tripId}/places`, { name, lat, lon }),
   deletePlace: (tripId: string, placeId: string) =>
