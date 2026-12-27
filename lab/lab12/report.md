@@ -9,6 +9,7 @@
 - **Режим работы (`work_mode`):** `пачкой` (с явным согласованием критериев и плана до тестов и финальной приёмкой человеком).
 - **Среда:** исключительно локальная тестовая среда (PostgreSQL 18: базы `tripflow_test` для pytest, `tripflow_e2e` для Playwright, `tripflow` для ручной проверки; Python 3.12 `.venv`, Node 22 / Vite). Production (Render + Neon) не использовался.
 - **PR обратной связи в репозиторий методики:** https://github.com/Den-box/agent-development-method/pull/27 (из форка `vovchekkk/agent-development-method`, ветка `fix/sensitive-diff-paths-and-utf16`, коммит `eda4cec` поверх `origin/main` `d97cc6a`).
+- **PR сдачи ДЗ 12 (`lab12` → `main`):** https://github.com/irit-urfu/aidev-vovchekkk/pull/40.
 - **Статус фичи `T-014`:** **`готов`** (подтверждено владельцем `vovchekkk`, 2026-12-27).
 
 ---
